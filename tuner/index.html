@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dish Hanoi size tuner</title>
+<title>Tower of Jen’s Dishes: size tuner</title>
 <meta name="claude:search" content="A tuning page for a dish-stacking game: sixteen plate, bowl and mug photo stickers centred in one column from biggest to smallest, with a slider panel beside them to set each one's width. Views show the lineup, a stacked round of four, or all sixteen stacked, a notes view tunes the handwriting text under each sticker, and a copy button exports the values as text. Minimal paper look.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,7 +93,7 @@ deal();
 function exportText(){
   const sizes={};DISHES.forEach(d=>sizes[d.id]=+V.s[d.id].toFixed(2));
   const t=V.t,noteText={fontSizePx:+t.fs.toFixed(1),lineHeight:+t.lh.toFixed(2),letterSpacingEm:+t.ls.toFixed(3),wordSpacingEm:+t.ws.toFixed(2),strokePx:+t.sw.toFixed(2),maxWidthCh:Math.round(t.mw)};
-  return 'Dish Hanoi sizes (each number = sticker width relative to the pasta plate; 1 = pasta plate width) and end-screen note text settings\n'+
+  return 'Tower of Jen’s Dishes sizes (each number = sticker width relative to the pasta plate; 1 = pasta plate width) and end-screen note text settings\n'+
     JSON.stringify({baseWidthPx:Math.round(V.base),stackOverlap:+V.overlap.toFixed(2),sizes,noteText},null,1);
 }
 function img(d,w){return `<img src="${d.src}" alt="${d.label}" width="${Math.round(w)}" style="width:${w}px;rotate:${ROT[d.rank%8]}deg" draggable="false">`}

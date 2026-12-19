@@ -4,48 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tower of Jen's Dishes</title>
-<meta name="claude:search" content="Tower of Jen's Dishes, a playable Tower of Hanoi where the disks are photos of real plates, bowls and mugs shown as stickers, seen from a tilted angle so the pattern inside each dish shows. Each round deals four random dishes; finishing a round fades the game away and adds them to a collection of stickers with a short memory under each, written in the maker's own handwriting font. Minimal near-white paper look in a light serif with a clean sans.">
+<meta name="claude:search" content="Tower of Jen's Dishes, a playable Tower of Hanoi where the disks are photos of real plates, bowls and mugs shown as stickers, seen from a tilted angle so the pattern inside each dish shows. Each round deals four random dishes; finishing a round fades the game away and adds them to a collection of stickers with a short memory under each, written in the maker's own handwriting font. Minimal near-white paper look in deep navy, with a quirky grotesque sans.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:'Jen Hand';src:url(fonts/jen-hand-v3.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--hand:'Jen Hand',cursive;--bg:#f6f5f1;--ink:#1d1d1b;--soft:#66635d;--line:#cfccc4;--tile:#e8e5de;--acc:#e8622f;--hf:"Instrument Serif",Georgia,serif;--bf:Inter,system-ui,sans-serif}
+/* Type and UI colours tuned by Jen in tuner/style.html (Dec 19): Space Grotesk, deep navy ink, navy-grey secondary text and borders. Keep as is. */
+:root{color-scheme:light;--hand:'Jen Hand',cursive;--bg:#f5f5f2;--ink:#15203d;--soft:#56607a;--line:#c3cad8;--tile:#e8e5de;--acc:#e8622f;--bf:"Space Grotesk",system-ui,sans-serif}
+/* Pen colour for everything in Jen's handwriting: navy (Dec 19, Jen's pick over green and brown).
+   --pen-soft is the lighter shade for secondary handwriting (Not found yet). */
+:root{--pen:#1f2d52;--pen-soft:#858ca0}
+/* Tags (spot labels, found count): rounded rectangles in a darker shade of the paper with navy handwriting, so they read as labels, not pill buttons (Dec 19).
+   --coral is the accent for "new": the dot on the cupboard button and the ! sticker on newly found dishes.
+   Being tuned in tuner/style.html along with everything below. */
+:root{--badge-bg:#e3e2da;--badge-fg:var(--pen);--coral:#f4a68c}
+/* Sans type and UI colours, every one a variable so tuner/style.html can set them live.
+   --rule is the ruled line under handwriting. */
+:root{--sans-size:14px;--sans-w:400;--sans-bold:600;--sans-ls:.01em;--num-size:20px;--rule:rgba(21,32,61,.12)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--bf);overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px) 48px}
+body{background:var(--bg);color:var(--ink);font:var(--sans-w) var(--sans-size)/1.5 var(--bf);letter-spacing:var(--sans-ls);overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px) 24px}
 .wrap{max-width:1100px;margin:0 auto}
-h1{font:400 calc(clamp(32px,5vw,48px)*1.2)/1.05 var(--hf);margin:0 0 10px}
-.lede{margin:0;color:var(--soft);max-width:64ch}
-button{font:600 16px var(--bf);cursor:pointer}
+/* Title is for screen readers and the tab only (Dec 19) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Game screen is one centred column (Dec 19, Jen's pick): score on top, the board, buttons, message, then Jen's notes. */
+#game{text-align:center}
+.notes{width:fit-content;max-width:100%;margin:20px auto 0;text-align:left}
+/* the rules sit on a soft white note; only its bottom edge fades into the paper (a mask, so it stays a clean fade). The extra bottom padding is the fade zone, clear of the text (Dec 19). */
+@media(min-width:761px){.notes{margin-top:32px;padding:26px 30px 64px;border-radius:20px;background:rgba(255,255,255,.9);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 64px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 64px),transparent)}}
+/* Intro in Jen's handwriting on ruled lines, same rule as the cupboard notes (Dec 19).
+   Keep every vertical gap a multiple of .96em so the text stays on the lines. */
+.lede{font:400 26px/.96 var(--hand);letter-spacing:-.03em;word-spacing:.09em;-webkit-text-stroke:.15px currentColor;color:var(--pen);max-width:46ch}
+.lede p,.lede ol{margin:0}
+.lede ol{padding-left:1.3em}
+.lede .last{margin-top:.96em}
+button{font:var(--sans-bold) var(--sans-size) var(--bf);letter-spacing:var(--sans-ls);cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;height:420px;margin-top:20px}
+#board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;height:420px;margin-top:12px;text-align:left}
+
 .counter{position:absolute;left:0;right:0;bottom:0;height:52px;border-radius:10px;background:var(--tile);box-shadow:inset 0 4px 0 rgba(0,0,0,.05)}
 .spot{position:absolute;top:0;bottom:0;background:none;border:0;padding:0;border-radius:12px;cursor:grab;color:inherit}
 .spot span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:600;font-size:15px;color:var(--soft)}
 .spot.hot{background:rgba(0,0,0,.035)}
 .spot.hot span{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+/* Washi tape strips under each spot (Dec 19). Labels match the New! badge. */
+.counter{display:none}
+.spot .tape{position:absolute;left:7%;right:7%;bottom:12px;height:38px;clip-path:polygon(0% 0%,3% 12%,0% 25%,3% 38%,0% 50%,3% 62%,0% 75%,3% 88%,0% 100%,100% 100%,97% 88%,100% 75%,97% 62%,100% 50%,97% 38%,100% 25%,97% 12%,100% 0%);opacity:.92;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04);transition:transform .18s ease,filter .18s ease}
+#s0 .tape{rotate:-1.6deg;background:#7fc6cf url(textures/sink.webp) center/cover}
+#s1 .tape{rotate:1.2deg;background:#ece9e5 url(textures/counter.webp) center/cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#s2 .tape{rotate:-.8deg;background:#d4b083 url(textures/cupboard.webp) center/cover}
+.spot span{all:unset;position:absolute;left:50%;bottom:-22px;translate:-50% 0;background:var(--badge-bg);color:var(--badge-fg);font:400 22px/1 var(--hand);padding:7px 14px 6px;border-radius:8px;border:2px solid #fff;white-space:nowrap;transition:scale .18s ease}
+#s0 span{rotate:-4deg}#s1 span{rotate:3deg}#s2 span{rotate:-2deg}
+.spot.hot{background:none}
+.spot.hot .tape{transform:translateY(-2px);filter:brightness(1.04) saturate(1.1)}
+.spot.hot span{scale:1.12;text-decoration:none;color:var(--badge-fg)}
+.spot:focus-visible{outline:none}.spot:focus-visible span{outline:2px solid var(--ink);outline-offset:3px}
 .dish{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .dish.held{z-index:30}
 .dish img,.pic img{display:block;width:100%;height:auto;rotate:var(--r);-webkit-user-drag:none;filter:drop-shadow(0 0 .6px rgba(0,0,0,.28)) drop-shadow(0 4px 4px rgba(30,28,24,.28))}
 .settle{transition:transform .26s cubic-bezier(.2,.8,.3,1)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:18px}
+.stats,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px}
+.stats{gap:4px 24px;position:relative;min-height:44px}
+/* the spot labels hang 22px below the board; the buttons sit a clear step below them (Dec 19, Jen asked for more room) */
+.bar{margin-top:54px}
 .stat{color:var(--soft)}
-.stat b{color:var(--ink);font-size:22px;margin-left:4px}
-.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:#fff}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-#msg{font-weight:600;min-height:1.5em;margin:14px 0 0}
+.stat b{color:var(--ink);font-size:var(--num-size);font-weight:var(--sans-bold);margin-left:4px}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+/* hint and status line, under the score; keeps its height when empty so the board doesn't jump */
+#msg{font-size:calc(var(--sans-size) - 1.5px);font-weight:var(--sans-w);color:var(--soft);min-height:1.5em;margin:2px 0 0}
 #game{transition:opacity .6s ease}
 #game.out{opacity:0;pointer-events:none}
 #end{display:none;opacity:0;transition:opacity .7s ease}
 #end.on{display:block}
 #end.vis{opacity:1}
-#end h2{font:400 calc(clamp(30px,4.5vw,44px)*1.2)/1.05 var(--hf);margin:0 0 6px}
+/* Found counter on the cupboard screen, a pill like New! (Dec 19) */
+.count{width:fit-content;margin:6px 0 0 4px;background:var(--badge-bg);color:var(--badge-fg);font:400 24px/1 var(--hand);padding:8px 16px 7px;border-radius:8px;border:2px solid #fff;rotate:-3deg}
 /* Ruled lines under notes (Dec 19). Rule sits just under the baseline: baseline is .692em into each .96em line */
-.memo{background-image:linear-gradient(to bottom,transparent .73em,rgba(29,29,27,.16) .73em,rgba(29,29,27,.16) calc(.73em + 1px),transparent calc(.73em + 1px));background-size:100% .96em;background-repeat:repeat-y}
+.memo,.lede{background-image:linear-gradient(to bottom,transparent .73em,var(--rule) .73em,var(--rule) calc(.73em + 1px),transparent calc(.73em + 1px));background-size:100% .96em;background-repeat:repeat-y}
 
-.sub{margin:0;color:var(--soft)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:40px 28px;margin:32px 0 36px}
 .stk{margin:0;text-align:center}
 .pw{aspect-ratio:1;display:grid;place-items:center;position:relative}
@@ -53,40 +93,96 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .stk:not(.lock):hover .pic{transform:translateY(-8px) rotate(4deg) scale(1.04)}
 .lock .pic img{filter:brightness(0);opacity:.07}
 /* note text settings tuned by Jen in the tuner (Dec 19); keep as is */
-.memo{font:400 30px/.96 var(--hand);letter-spacing:-.045em;word-spacing:.09em;-webkit-text-stroke:.15px currentColor;color:var(--ink);max-width:28ch;margin:12px auto 0}
-.lock .memo{color:var(--soft)}
-.badge{position:absolute;top:4%;right:2%;z-index:2;background:var(--ink);color:#fff;font:400 22px/1 var(--hand);padding:7px 14px 6px;border-radius:999px;border:2px solid #fff;rotate:-9deg;box-shadow:0 3px 6px rgba(30,28,24,.25)}
-.again{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.again .btn{min-width:170px}
+.memo{font:400 30px/.96 var(--hand);letter-spacing:-.045em;word-spacing:.09em;-webkit-text-stroke:.15px currentColor;color:var(--pen);max-width:28ch;margin:12px auto 0}
+.lock .memo{color:var(--pen-soft);-webkit-text-stroke:0}
+.newmark{position:absolute;top:2%;right:4%;z-index:2;width:46px;height:46px;rotate:-12deg}
+.newmark svg{display:block;width:100%;height:100%;overflow:visible}
+/* Cupboard header: found count on the left, grid/list toggle on the right (Dec 19) */
+.endhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.viewtoggle{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#fff;border:1.5px solid var(--line)}
+.vt{width:40px;height:40px;border-radius:50%;border:0;padding:0;background:none;color:var(--soft);display:grid;place-items:center}
+.vt svg{width:18px;height:18px}
+.vt[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* List view: small dish on the left, Jen's note beside it; new dishes get a coral dot instead of the ! sticker */
+.newdot{display:none;position:absolute;top:4px;right:4px;z-index:2;width:12px;height:12px;border-radius:50%;background:var(--coral);border:2px solid #fff}
+.grid.list{grid-template-columns:minmax(0,1fr);gap:22px;max-width:680px;margin:28px auto 36px}
+.grid.list .stk{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:24px;text-align:left}
+.grid.list .pw{width:96px}
+.grid.list .memo{margin:0;max-width:34ch}
+.grid.list .newmark{display:none}
+.grid.list .newdot{display:block}
+/* Cupboard buttons float pinned bottom centre and stay put while you scroll (Dec 19, Jen's pick).
+   #end gets bottom padding so the last notes can scroll clear of the bar. */
+.again{position:fixed;z-index:20;bottom:20px;left:50%;translate:-50% 0;display:flex;gap:10px}
+/* no container: each button floats on its own soft shadow over the collection (Dec 19) */
+.again .btn{min-width:120px;box-shadow:0 4px 14px rgba(21,32,61,.18)}
+#end{padding-bottom:80px}
+/* Icon-only buttons (Jen's Cupboard, How to play) */
+.btn.icon{width:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%}
+/* Coral status dot on the cupboard button while some found dishes haven't been looked at in the cupboard yet (Dec 19) */
+#see{position:relative}
+#see.has-new::after{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:var(--coral);border:2px solid #fff}
+.btn.icon svg{width:22px;height:22px}
+/* Small screens (Dec 19, picked by Jen): the notes become a taped paper card over the board, shown on first visit,
+   reopened with the ? button, which sits at the right end of the score row. */
+.gotit,#help,.scrim{display:none}
+@media(max-width:760px){
+  #help{display:inline-grid;position:absolute;right:0;top:0}
+  .lede{font-size:23px}
+  .notes{display:none}
+  .notes.open{display:block;position:fixed;z-index:50;left:50%;top:50%;translate:-50% -50%;rotate:-1.2deg;width:min(calc(100vw - 32px),420px);background:#fffdf8;padding:34px 22px 20px;box-shadow:0 12px 32px rgba(30,28,24,.2),0 1px 2px rgba(30,28,24,.12)}
+  .notes.open::before{content:'';position:absolute;top:-14px;left:50%;translate:-50% 0;rotate:3deg;width:130px;height:30px;background:#7fc6cf url(textures/sink.webp) center/cover;opacity:.92;clip-path:polygon(0% 0%,6% 15%,0% 30%,6% 45%,0% 60%,6% 75%,0% 100%,100% 100%,94% 85%,100% 70%,94% 55%,100% 40%,94% 25%,100% 0%)}
+  .gotit{display:block;margin:18px auto 0}
+  .scrim.on{display:block;position:fixed;inset:0;z-index:40;background:rgba(29,29,27,.28)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.stk:not(.lock):hover .pic{transform:none}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
-  <h1>Tower of Jen’s Dishes</h1>
+  <h1 class="vh">Tower of Jen’s Dishes</h1>
   <section id="game">
-    <p class="lede">Move the stack from the sink to the cupboard, one dish at a time, never a bigger dish on a smaller one. Drag a dish, or tap it and then tap where it goes. Each round deals four dishes at random; finish it to collect them.</p>
+      <div class="stats">
+        <span class="stat">Moves<b id="moves">0</b></span>
+        <span class="stat">Best possible<b>15</b></span>
+        <button class="btn ghost icon" id="help" aria-label="How to play" title="How to play">?</button>
+      </div>
+      <p id="msg" aria-live="polite"></p>
     <div id="board">
       <div class="counter"></div>
-      <button class="spot" id="s0"><span>Sink</span></button>
-      <button class="spot" id="s1"><span>Rack</span></button>
-      <button class="spot" id="s2"><span>Cupboard</span></button>
+      <button class="spot" id="s0"><i class="tape" aria-hidden="true"></i><span>Sink</span></button>
+      <button class="spot" id="s1"><i class="tape" aria-hidden="true"></i><span>Counter</span></button>
+      <button class="spot" id="s2"><i class="tape" aria-hidden="true"></i><span>Cupboard</span></button>
     </div>
-    <div class="bar">
-      <span class="stat">Moves<b id="moves">0</b></span>
-      <span class="stat">Best possible<b>15</b></span>
-      <span class="stat">Found<b id="found">0/16</b></span>
-      <button class="btn" id="reset">Reset</button>
-      <button class="btn ghost" id="solve">Solve it for me</button>
-      <button class="btn ghost" id="see">See the cupboard</button>
+      <div class="bar">
+        <button class="btn" id="reset">Reset</button>
+        <button class="btn ghost" id="solve">Solve it for me</button>
+        <button class="btn ghost icon" id="see" aria-label="Jen’s Cupboard" title="Jen’s Cupboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="1.5"/><path d="M12 3v16M6.5 19v2M17.5 19v2"/><circle cx="10" cy="11" r=".6" fill="currentColor"/><circle cx="14" cy="11" r=".6" fill="currentColor"/></svg></button>
+      </div>
+    <div class="notes" id="notes">
+     <div class="lede" id="lede">
+      <p>The Tower of Hanoi but if it was my dirty dishes :) Rules are as follows:</p>
+      <ol>
+        <li>Only one dish may be moved at a time.</li>
+        <li>Each move consists of taking the top dish from one of the stacks and placing it on top of another stack or on an empty place.</li>
+        <li>No dish may be placed on top of a dish that is smaller than it.</li>
+      </ol>
+      <p class="last">Enjoy!</p>
+     </div>
+     <button class="btn gotit" id="gotit">Got it</button>
     </div>
-    <p id="msg" aria-live="polite"></p>
   </section>
+  <div class="scrim" id="scrim"></div>
   <section id="end" aria-live="polite">
-    <h2 id="endh">The cupboard so far</h2>
-    <p class="sub" id="endsub"></p>
+    <div class="endhead">
+      <p class="count" id="endcount"></p>
+      <div class="viewtoggle" role="group" aria-label="Cupboard layout">
+        <button class="vt" id="vgrid" aria-pressed="true" aria-label="Grid view" title="Grid view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+        <button class="vt" id="vlist" aria-pressed="false" aria-label="List view" title="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="4.5" height="4.5" rx="1.2"/><rect x="3.5" y="15" width="4.5" height="4.5" rx="1.2"/><path d="M11.5 6.75h9M11.5 17.25h9"/></svg></button>
+      </div>
+    </div>
     <div class="grid" id="grid"></div>
-    <div class="again"><button class="btn" id="again">Next round</button><button class="btn ghost" id="restart">Start the collection over</button></div>
+    <div class="again"><button class="btn" id="again">Play again</button><button class="btn ghost" id="restart">Start over</button></div>
   </section>
 </div></main>
 
@@ -116,17 +212,25 @@ const DISHES=[
 ];
 DISHES.forEach((d,i)=>{d.rot=[-2.4,1.9,-1.3,2.6,-2,1.4,-2.8,2.2][i%8];d.src=`dishes/${d.id}.webp`});
 DISHES.forEach(d=>{const im=new Image();im.src=d.src});
-const N=4,CH=52,STEP=.74,BASE=250,KEY='dish-hanoi-collected-v1';
+const N=4,CH=52,STEP=.74,BASE=250,KEY='tower-of-jens-dishes-collected-v1',VKEY='tower-of-jens-dishes-viewed-v1';
+/* Saved-data keys were renamed from dish-hanoi-* to tower-of-jens-dishes-* (Dec 19); move anything saved under the old names once. */
+try{['collected-v1','viewed-v1','notes-seen-v1','cupboard-view-v1'].forEach(k=>{const o='dish-hanoi-'+k,n='tower-of-jens-dishes-'+k,v=localStorage.getItem(o);if(v===null)return;if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o)})}catch(e){}
 const $=id=>document.getElementById(id);
-const board=$('board'),spots=[0,1,2].map(i=>$('s'+i)),game=$('game'),end=$('end'),grid=$('grid');
+const band=document.querySelector('.band'),board=$('board'),spots=[0,1,2].map(i=>$('s'+i)),game=$('game'),end=$('end'),grid=$('grid');
+/* "New" sticker for dishes found but not yet seen: a coral burst with a white sticker edge and a small navy ! (Dec 19) */
+const NEWMARK=`<span class="newmark" role="img" aria-label="New"><svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24.0,3.0 28.4,7.6 34.5,5.8 36.0,12.0 42.2,13.5 40.4,19.6 45.0,24.0 40.4,28.4 42.2,34.5 36.0,36.0 34.5,42.2 28.4,40.4 24.0,45.0 19.6,40.4 13.5,42.2 12.0,36.0 5.8,34.5 7.6,28.4 3.0,24.0 7.6,19.6 5.8,13.5 12.0,12.0 13.5,5.8 19.6,7.6" fill="var(--coral)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 16.5v9" stroke="var(--pen)" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="var(--pen)"/></svg></span>`;
 const byId=Object.fromEntries(DISHES.map(d=>[d.id,d]));
-let round=[],stacks=[[0,1,2,3],[],[]],moves=0,won=false,busy=false,timer=0,collected=new Set(),fresh=[];
+let round=[],stacks=[[0,1,2,3],[],[]],moves=0,won=false,busy=false,timer=0,collected=new Set(),fresh=[],viewed=new Set();
 let held=null,drag=null,land=null,pos={},spotW=300,BH=420,W0=220;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function loadCollected(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))collected=new Set(v.filter(id=>byId[id]))}catch(e){}}
 function saveCollected(){try{localStorage.setItem(KEY,JSON.stringify([...collected]))}catch(e){}}
+/* viewed = found dishes Jen's player has already seen in the cupboard; the rest get the dot and a New! badge */
+function loadViewed(){try{const v=JSON.parse(localStorage.getItem(VKEY)||'[]');if(Array.isArray(v))viewed=new Set(v.filter(id=>byId[id]))}catch(e){}}
+function saveViewed(){try{localStorage.setItem(VKEY,JSON.stringify([...viewed]))}catch(e){}}
+function updateDot(){const n=[...collected].some(id=>!viewed.has(id)),b=$('see');b.classList.toggle('has-new',n);b.setAttribute('aria-label',n?'Jen’s Cupboard, new dishes to see':'Jen’s Cupboard')}
 function deal(){
   const left=shuffle(DISHES.filter(d=>!collected.has(d.id)).map(d=>d.id));
   let pick=left.slice(0,N);
@@ -137,13 +241,18 @@ function deal(){
 
 const roundMax=()=>Math.max(...round.map(id=>byId[id].scale));
 function dims(k){const d=byId[round[k]],w=W0*d.scale/roundMax();return {d,w,h:w*d.a}}
+/* Fit the board to the window (Dec 19): the page should not scroll during play.
+   need = tallest the board must be per px of W0, which is a dish lifted above the rest of the full stack (hoverPt).
+   avail = window height left after everything above and below the board. Width still caps at BASE (Jen's tuned 250). */
 function measure(){
   spotW=board.clientWidth/3;
   const max=Math.min(spotW*.96,BASE),rm=roundMax(),f=id=>byId[id].scale/rm;
-  let coef=0;round.forEach(id=>coef+=f(id)*byId[id].a*STEP);coef+=f(round[N-1])*byId[round[N-1]].a*(1-STEP);
-  W0=Math.max(60,Math.min(max,430/coef));
-  let tot=0;round.forEach(id=>tot+=W0*f(id)*byId[id].a*STEP);
-  BH=Math.round(CH+tot+W0*.6+90);board.style.height=BH+'px';
+  let run=0,need=0;round.forEach(id=>{const h=f(id)*byId[id].a;need=Math.max(need,run+h);run+=h*STEP});
+  const pad=CH+20,br=board.getBoundingClientRect(),
+    below=game.getBoundingClientRect().bottom-br.bottom+parseFloat(getComputedStyle(band).paddingBottom),
+    avail=innerHeight-(br.top+scrollY)-below;
+  W0=Math.max(60,Math.min(max,(avail-pad)/need));
+  BH=Math.round(pad+W0*need);board.style.height=BH+'px';
 }
 function make(k,m){
   const el=document.createElement('div');el.className='dish';el.style.width=m.w+'px';el.style.height=m.h+'px';
@@ -165,8 +274,7 @@ function render(){
       pos[k]={x:cx,y:top+m.h/2};y+=m.h*STEP;
     }
   }
-  $('moves').textContent=moves;$('found').textContent=`${collected.size}/${DISHES.length}`;
-  $('see').style.display=collected.size?'':'none';
+  $('moves').textContent=moves;updateDot();
 }
 function hoverPt(s,m){const half=m.h/2;return {x:(s+.5)*spotW,y:Math.max(half+8,BH-stackY(s)-half-20)}}
 function place(x,y){held.x=x;held.y=y;held.el.style.transform=`translate(${x-held.m.w/2}px,${y-held.m.h/2}px)`}
@@ -203,12 +311,12 @@ function solve(){
 
 function showEnd(){
   if(end.classList.contains('on')||game.classList.contains('out'))return;
-  const all=collected.size===DISHES.length,mx=DISHES[0].size;
-  grid.innerHTML=DISHES.map(d=>{const got=collected.has(d.id),isNew=fresh.includes(d.id);
-    return `<figure class="stk${got?'':' lock'}"><div class="pw">${isNew?'<span class="badge">New!</span>':''}<div class="pic" style="width:${30+66*d.scale/1.1}%"><img src="${d.src}" alt="" style="--r:${d.rot}deg"></div></div><figcaption><p class="memo">${got?esc(d.note):'Not found yet'}</p></figcaption></figure>`}).join('');
-  $('endh').textContent=all?'The whole cupboard':'The cupboard so far';
-  $('endsub').textContent=`${collected.size} of ${DISHES.length} found.${fresh.length?` ${fresh.length} new this round.`:''}${all?'':' Play another round to find the rest.'}`;
-  $('again').textContent=all?'Play again':'Next round';
+  if(notes.classList.contains('open'))closeNote();
+  grid.innerHTML=DISHES.map(d=>{const got=collected.has(d.id),isNew=got&&(fresh.includes(d.id)||!viewed.has(d.id));
+    return `<figure class="stk${got?'':' lock'}"><div class="pw">${isNew?NEWMARK+'<span class="newdot" aria-hidden="true"></span>':''}<div class="pic" style="width:${30+66*d.scale/1.1}%"><img src="${d.src}" alt="" style="--r:${d.rot}deg"></div></div><figcaption><p class="memo">${got?esc(d.note):'Not found yet'}</p></figcaption></figure>`}).join('');
+  $('endcount').textContent=`${collected.size} of ${DISHES.length} found`;
+  $('again').textContent=won?'Play again':'Continue';
+  collected.forEach(id=>viewed.add(id));saveViewed();updateDot();
   game.classList.add('out');
   setTimeout(()=>{game.style.display='none';end.classList.add('on');void end.offsetWidth;end.classList.add('vis');scrollTo({top:0,behavior:'smooth'})},600);
 }
@@ -241,18 +349,37 @@ spots.forEach((b,s)=>b.addEventListener('click',e=>{
   if(e.detail!==0||busy||won)return;
   if(held)drop(s,held.x,held.y);else if(stacks[s].length){pick(s,0,0,true);say('Now pick where it goes.')}
 }));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&held&&!drag)drop(held.from,held.x,held.y)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(notes.classList.contains('open')&&compact.matches)closeNote();else if(held&&!drag)drop(held.from,held.x,held.y)});
+
+/* Small-screen taped note, see the CSS comment. Shown once per browser (SEEN), then from the ? button. */
+const SEEN='tower-of-jens-dishes-notes-seen-v1';
+const notes=$('notes'),scrim=$('scrim'),compact=matchMedia('(max-width:760px)');
+function openNote(){notes.classList.add('open');scrim.classList.add('on');$('gotit').focus()}
+function closeNote(){notes.classList.remove('open');scrim.classList.remove('on');try{localStorage.setItem(SEEN,'1')}catch(e){}}
+$('help').addEventListener('click',openNote);
+$('gotit').addEventListener('click',()=>{closeNote();$('help').focus()});
+scrim.addEventListener('click',closeNote);
+let seen=false;try{seen=!!localStorage.getItem(SEEN)}catch(e){}
+if(compact.matches&&!seen)openNote();
 $('reset').addEventListener('click',reset);
 $('solve').addEventListener('click',solve);
 $('see').addEventListener('click',()=>{fresh=[];showEnd()});
 $('again').addEventListener('click',()=>backToGame(false));
-$('restart').addEventListener('click',()=>{collected=new Set();saveCollected();backToGame(true)});
+/* grid or list layout in the cupboard, remembered per browser */
+const VIEWKEY='tower-of-jens-dishes-cupboard-view-v1';
+function setView(list){grid.classList.toggle('list',list);$('vgrid').setAttribute('aria-pressed',!list);$('vlist').setAttribute('aria-pressed',list);try{localStorage.setItem(VIEWKEY,list?'list':'grid')}catch(e){}}
+{let v='grid';try{v=localStorage.getItem(VIEWKEY)||'grid'}catch(e){}setView(v==='list')}
+$('vgrid').addEventListener('click',()=>setView(false));
+$('vlist').addEventListener('click',()=>setView(true));
+$('restart').addEventListener('click',()=>{collected=new Set();saveCollected();viewed=new Set();saveViewed();backToGame(true)});
 const ro=new ResizeObserver(()=>{if(!held)render()});
+addEventListener('resize',()=>{if(!held)render()});
+document.fonts?.ready.then(()=>{if(!held)render()});
 
 const hotApi=window.claude?.hot;
 hotApi?.snapshot?.(()=>({round,stacks,moves,won,collected:[...collected]}));
 function start(d){
-  d=d||{};loadCollected();
+  d=d||{};loadCollected();loadViewed();
   if(Array.isArray(d.collected))d.collected.forEach(id=>byId[id]&&collected.add(id));
   const okRound=Array.isArray(d.round)&&d.round.length===N&&d.round.every(id=>byId[id]);
   const okStacks=Array.isArray(d.stacks)&&d.stacks.length===3&&d.stacks.flat().sort().join()==='0,1,2,3';

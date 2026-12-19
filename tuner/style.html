@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower of Jen’s Dishes: type and colour tuner</title>
+<meta name="claude:search" content="A tuning page for a dish-stacking game: the live game sits in a frame beside a slider panel that changes its sans-serif font, type size and weights, and its colours (handwriting ink, badge, buttons, text, borders, paper, ruled lines), with palette presets, a phone or desktop frame, a game or collection screen switch, and a copy button that exports the values as text.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@2.3.0/dist/vanilla/styles.css">
+<style>
+/* Tuner chrome stays plain system type so it never competes with the fonts being tried in the frame. */
+:root{color-scheme:light;--bg:#ecebe6;--ink:#1d1d1b;--soft:#66635d;--line:#cfccc4;--acc:#e8622f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(2vw,16px) 32px;max-width:1600px;margin:0 auto}
+h1{font:600 20px/1.2 system-ui,sans-serif;margin:0 0 4px}
+.lede{margin:0 0 14px;color:var(--soft);max-width:70ch}
+#stage{display:flex;justify-content:center;align-items:flex-start}
+iframe{display:block;border:0;background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.08);width:100%;transition:width .2s ease}
+aside{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow:auto}
+.out{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.out h2{font-size:15px;margin:0 0 8px}
+textarea{width:100%;height:150px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;background:#fbfaf7;color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer;width:100%;margin-top:10px}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#copied{font-size:14px;color:var(--soft);min-height:1.4em;margin:8px 0 0}
+#fail{display:none;color:var(--acc);font-weight:600}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <main>
+    <h1>Type and colour tuner</h1>
+    <p class="lede">This is the real game, live. Try sans-serif fonts and the colours in the panel, switch between the game and the cupboard, and between desktop and phone. When it feels right, copy the values and paste them to me so I can put them into the game.</p>
+    <div id="stage"><iframe id="frame" src="../public/index.html" title="Game preview"></iframe></div>
+  </main>
+  <aside>
+    <p id="fail">The slider panel didn’t load. Reload the page to try again.</p>
+    <div id="panel"></div>
+    <div class="out">
+      <h2>Values for Claude</h2>
+      <textarea id="out" readonly aria-label="Values to send to Claude"></textarea>
+      <button class="btn" id="copy">Copy for Claude</button>
+      <button class="btn ghost" id="reset">Reset values</button>
+      <p id="copied" aria-live="polite"></p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/dialkit@2.3.0/dist/vanilla/browser.global.js"></script>
+<script>
+{
+/* Every value here maps 1:1 onto a CSS variable in public/index.html (see its :root blocks).
+   Defaults = what the game ships with today (Dec 19). Font loading is tuner-only: the game loads its pick from its own <link>. */
+const FONTS={ // name -> Google Fonts css2 family spec (variable weight ranges, so any weight on the sliders renders)
+  'Inter':'Inter:wght@300..800',
+  'DM Sans':'DM+Sans:opsz,wght@9..40,300..800',
+  'Karla':'Karla:wght@300..800',
+  'Bricolage Grotesque':'Bricolage+Grotesque:opsz,wght@12..96,300..800',
+  'Instrument Sans':'Instrument+Sans:wght@400..700',
+  'Figtree':'Figtree:wght@300..800',
+  'Work Sans':'Work+Sans:wght@300..800',
+  'Hanken Grotesk':'Hanken+Grotesk:wght@300..800',
+  'Manrope':'Manrope:wght@300..800',
+  'Outfit':'Outfit:wght@300..800',
+  'Nunito':'Nunito:wght@300..800',
+  'Space Grotesk':'Space+Grotesk:wght@300..700'
+};
+/* Palettes. "Jen's pick" is what the game ships with (tuned Dec 19); the others are starting points to compare. */
+const PALETTES={
+  'Jen\u2019s pick (current)':{'Buttons and numbers':'#15203d','Secondary text':'#56607a','Borders':'#c3cad8','Paper':'#f5f5f2','Ruled line':'#15203d'},
+  'Black + stone (original)':{'Buttons and numbers':'#1d1d1b','Secondary text':'#66635d','Borders':'#cfccc4','Paper':'#f6f5f1','Ruled line':'#1d1d1b'},
+  'Navy':{'Buttons and numbers':'#1f2d52','Secondary text':'#5c6680','Borders':'#c9cfdb','Paper':'#f5f5f2','Ruled line':'#1f2d52'},
+  'Navy, cool paper':{'Buttons and numbers':'#1f2d52','Secondary text':'#5c6680','Borders':'#c6cedb','Paper':'#f2f4f7','Ruled line':'#1f2d52'},
+  'Deep navy':{'Buttons and numbers':'#15203d','Secondary text':'#56607a','Borders':'#c3cad8','Paper':'#f5f5f2','Ruled line':'#15203d'}
+};
+const DEF={
+  View:'Game',Frame:'Desktop',
+  Sans:{Font:'Space Grotesk','Text size':14,'Regular weight':400,'Bold weight':600,'Letter spacing':.01,'Score numbers':20},
+  Colours:{'Handwriting ink':'#1f2d52','Handwriting, secondary':'#858ca0','Badge background':'#e3e2da','Coral (new dot and sticker)':'#f4a68c',...PALETTES['Jen\u2019s pick (current)'],'Ruled line strength':12}
+};
+const $=id=>document.getElementById(id),frame=$('frame');
+let V=structuredClone(DEF);
+const loaded=new Set();
+
+function exportText(){
+  const s=V.Sans,c=V.Colours;
+  return 'Tower of Jen’s Dishes type and colours (CSS variables in public/index.html; sizes in px, letter spacing in em, ruled line strength = % opacity of the ruled line colour)\n'+JSON.stringify({
+    sans:{font:s.Font,googleFontsFamily:FONTS[s.Font],'--sans-size':s['Text size'],'--sans-w':s['Regular weight'],'--sans-bold':s['Bold weight'],'--sans-ls':+(+s['Letter spacing']).toFixed(3),'--num-size':s['Score numbers']},
+    colours:{'--pen':c['Handwriting ink'],'--pen-soft':c['Handwriting, secondary'],'--badge-bg':c['Badge background'],'--coral':c['Coral (new dot and sticker)'],'--ink':c['Buttons and numbers'],'--soft':c['Secondary text'],'--line':c['Borders'],'--bg':c['Paper'],'--rule':`${c['Ruled line']} at ${Math.round(c['Ruled line strength'])}%`}
+  },null,1);
+}
+
+function fdoc(){try{return frame.contentDocument}catch(e){return null}}
+function loadFont(name){
+  const d=fdoc();if(!d||name==='Inter'&&d.querySelector('link[href*="family=Inter"]'))return;
+  if(d.querySelector(`link[data-tuner-font="${name}"]`))return;
+  const l=d.createElement('link');l.rel='stylesheet';l.dataset.tunerFont=name;
+  l.href=`https://fonts.googleapis.com/css2?family=${FONTS[name]}&display=swap`;
+  l.onload=()=>d.fonts.ready.then(relayout);d.head.append(l);
+}
+// the game sizes its board to the window; tell it to measure again after type changes
+function relayout(){try{frame.contentWindow.dispatchEvent(new Event('resize'))}catch(e){}}
+
+function applyToFrame(){
+  const d=fdoc();if(!d||!d.documentElement)return;
+  const r=d.documentElement.style,s=V.Sans,c=V.Colours;
+  loadFont(s.Font);
+  r.setProperty('--bf',`"${s.Font}",system-ui,sans-serif`);
+  r.setProperty('--sans-size',s['Text size']+'px');
+  r.setProperty('--sans-w',s['Regular weight']);
+  r.setProperty('--sans-bold',s['Bold weight']);
+  r.setProperty('--sans-ls',(+s['Letter spacing']).toFixed(3)+'em');
+  r.setProperty('--num-size',s['Score numbers']+'px');
+  r.setProperty('--pen',c['Handwriting ink']);
+  r.setProperty('--pen-soft',c['Handwriting, secondary']);
+  r.setProperty('--badge-bg',c['Badge background']);
+  r.setProperty('--coral',c['Coral (new dot and sticker)']);
+  r.setProperty('--ink',c['Buttons and numbers']);
+  r.setProperty('--soft',c['Secondary text']);
+  r.setProperty('--line',c['Borders']);
+  r.setProperty('--bg',c['Paper']);
+  r.setProperty('--rule',`color-mix(in srgb,${c['Ruled line']} ${Math.round(c['Ruled line strength'])}%,transparent)`);
+  showView();
+  relayout();
+}
+function showView(){
+  const d=fdoc();if(!d)return;
+  const end=d.getElementById('end'),onEnd=end&&end.classList.contains('on');
+  if(V.View==='Cupboard'&&!onEnd)d.getElementById('see')?.click();
+  if(V.View==='Game'&&onEnd)d.getElementById('again')?.click();
+}
+function sizeFrame(){
+  const phone=V.Frame==='Phone';
+  frame.style.width=phone?'375px':'100%';
+  frame.style.height=(phone?812:Math.max(560,Math.min(860,innerHeight-120)))+'px';
+}
+function draw(){sizeFrame();applyToFrame();$('out').value=exportText()}
+frame.addEventListener('load',()=>{applyToFrame()});
+addEventListener('resize',sizeFrame);
+
+async function copyOut(){
+  const t=exportText();$('out').value=t;
+  try{await navigator.clipboard.writeText(t);$('copied').textContent='Copied. Paste it to me in our conversation.'}
+  catch(e){$('out').focus();$('out').select();$('copied').textContent='Your browser blocked copying, so the text is selected. Press Cmd+C to copy it.'}
+}
+$('copy').addEventListener('click',copyOut);
+$('reset').addEventListener('click',()=>resetAll());
+
+const color=v=>({type:'color',default:v});
+const cfg={
+  View:{type:'select',options:['Game','Cupboard'],default:DEF.View},
+  Frame:{type:'select',options:['Desktop','Phone'],default:DEF.Frame},
+  Sans:{
+    Font:{type:'select',options:Object.keys(FONTS),default:DEF.Sans.Font},
+    'Text size':[DEF.Sans['Text size'],13,20,.5],
+    'Regular weight':[DEF.Sans['Regular weight'],300,500,10],
+    'Bold weight':[DEF.Sans['Bold weight'],500,800,10],
+    'Letter spacing':[DEF.Sans['Letter spacing'],-.03,.05,.005],
+    'Score numbers':[DEF.Sans['Score numbers'],16,32,1]
+  },
+  Palette:{type:'select',options:Object.keys(PALETTES),default:'Jen\u2019s pick (current)'},
+  'Apply palette':{type:'action',label:'Apply palette to colours'},
+  Colours:{
+    'Handwriting ink':color(DEF.Colours['Handwriting ink']),
+    'Handwriting, secondary':color(DEF.Colours['Handwriting, secondary']),
+    'Badge background':color(DEF.Colours['Badge background']),
+    'Coral (new dot and sticker)':color(DEF.Colours['Coral (new dot and sticker)']),
+    'Buttons and numbers':color(DEF.Colours['Buttons and numbers']),
+    'Secondary text':color(DEF.Colours['Secondary text']),
+    'Borders':color(DEF.Colours['Borders']),
+    'Paper':color(DEF.Colours['Paper']),
+    'Ruled line':color(DEF.Colours['Ruled line']),
+    'Ruled line strength':[DEF.Colours['Ruled line strength'],4,40,1]
+  },
+  'Copy for Claude':{type:'action',label:'Copy for Claude'},
+  'Reset values':{type:'action',label:'Reset values'}
+};
+let kit=null,palette='Jen\u2019s pick (current)';
+function resetAll(){if(kit)kit.resetValues();else{V=structuredClone(DEF);draw()}$('copied').textContent='Values reset to what the game ships with.'}
+function apply(v){
+  V.View=v.View||'Game';V.Frame=v.Frame||'Desktop';palette=v.Palette||palette;
+  V.Sans={...DEF.Sans,...(v.Sans||{})};
+  V.Colours={...DEF.Colours,...(v.Colours||{})};
+  draw();
+}
+if(window.DialKit){
+  DialKit.createDialRoot({target:$('panel'),mode:'inline',theme:'light'});
+  kit=DialKit.createDialKit('Type and colour',cfg,{id:'dish-style-v2',persist:true,onAction:a=>{
+    if(a==='Apply palette')kit.setValues({Colours:PALETTES[palette]});
+    if(a==='Copy for Claude')copyOut();
+    if(a==='Reset values')resetAll();
+  }});
+  kit.subscribe(apply,true);
+}else{$('fail').style.display='block';draw()}
+}
+</script>
+</body>
+</html>
