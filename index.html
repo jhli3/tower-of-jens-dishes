@@ -68,10 +68,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .settle{transition:transform .26s cubic-bezier(.2,.8,.3,1)}
 .stats,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px}
 .stats{gap:4px 24px;position:relative}
-/* Game buttons float pinned bottom centre, in the same spot as the cupboard's buttons, each on its own soft shadow (Dec 19).
+/* Game buttons float pinned bottom centre, in the same spot as the cupboard's buttons, no shadow (Dec 19).
    The board sizes itself to end just above them (see measure). */
 .bar,.again{position:fixed;z-index:20;bottom:44px;left:50%;translate:-50% 0;display:flex;flex-wrap:nowrap;gap:10px}
-.bar .btn,.again .btn{box-shadow:0 4px 14px rgba(21,32,61,.18)}
 /* Phone turned sideways (short and wide): buttons stay at the bottom centre (Jen's call) but sit closer to the edge,
    and the top tightens, so the board keeps as much height as it can */
 @media(orientation:landscape) and (max-height:500px){
@@ -135,10 +134,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
    Clicking it pulls her taped paper note down from the top over the game; Got it, Esc or a click outside sends it back up.
    It drops by itself once on a first visit. The ribbon belongs to the game screen, so it's gone on the cupboard screen. */
 .bookmark{position:fixed;z-index:30;top:0;right:max(4vw,16px,calc((100vw - 1100px)/2));width:40px;height:60px;padding:14px 0 0;border:0;
-  background:var(--ink);color:#fff;display:grid;justify-items:center;align-content:start;cursor:pointer;
-  clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);transition:height .2s ease}
+  background:none;color:#fff;display:grid;justify-items:center;align-content:start;cursor:pointer;transition:height .2s ease}
+.bookmark::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .bookmark:hover,.bookmark:focus-visible{height:68px}
-.bookmark:focus-visible{outline:none;background:var(--acc)}
+/* keyboard focus: a thin orange ring around the ribbon (the shape lives on ::before so the ring isn't clipped) */
+.bookmark:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .bookmark svg{width:18px;height:18px}
 .notes{position:fixed;z-index:50;left:50%;top:0;width:min(calc(100vw - 32px),560px);text-align:left;background:#fffdf8;padding:34px 30px 22px;
   box-shadow:0 12px 32px rgba(30,28,24,.2),0 1px 2px rgba(30,28,24,.12);rotate:-1.2deg;
@@ -370,18 +370,19 @@ spots.forEach((b,s)=>b.addEventListener('click',e=>{
   if(e.detail!==0||busy||won)return;
   if(held)drop(s,held.x,held.y);else if(stacks[s].length){pick(s,0,0,true);say('Now pick where it goes.')}
 }));
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(notes.classList.contains('open'))closeNote();else if(held&&!drag)drop(held.from,held.x,held.y)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(notes.classList.contains('open')){closeNote();$('help').focus()}else if(held&&!drag)drop(held.from,held.x,held.y)});
 
 /* Small-screen taped note, see the CSS comment. Shown once per browser (SEEN), then from the ? button. */
 const SEEN='tower-of-jens-dishes-notes-seen-v1';
 const notes=$('notes'),scrim=$('scrim');
-function openNote(){notes.classList.add('open');scrim.classList.add('on');$('gotit').focus()}
+/* Focus follows the note only for keyboard use, so mouse and touch users don't get a leftover focus ring (Dec 19) */
+function openNote(byKeyboard){notes.classList.add('open');scrim.classList.add('on');if(byKeyboard)$('gotit').focus()}
 function closeNote(){notes.classList.remove('open');scrim.classList.remove('on');try{localStorage.setItem(SEEN,'1')}catch(e){}}
-$('help').addEventListener('click',openNote);
-$('gotit').addEventListener('click',()=>{closeNote();$('help').focus()});
+$('help').addEventListener('click',e=>openNote(e.detail===0));
+$('gotit').addEventListener('click',e=>{closeNote();if(e.detail===0)$('help').focus()});
 scrim.addEventListener('click',closeNote);
 let seen=false;try{seen=!!localStorage.getItem(SEEN)}catch(e){}
-if(!seen)openNote();
+if(!seen)openNote(false);
 $('reset').addEventListener('click',reset);
 $('solve').addEventListener('click',solve);
 $('see').addEventListener('click',()=>{fresh=[];showEnd()});
