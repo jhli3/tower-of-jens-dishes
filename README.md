@@ -14,7 +14,7 @@ The type and colour tuner is `tuner/style.html`. It shows the live game in a fra
     python3 -m http.server 8002    # then open http://localhost:8002/tuner/style.html
 
 ## Folders
-- `public/` the game: `index.html`, `dishes/*.webp` (16 stickers with white border), `textures/*.webp` (washi tape), `fonts/jen-hand-v3.woff2` (web font)
+- `public/` the game: `index.html`, favicons (`favicon-32.png`, `favicon-64.png`, `apple-touch-icon.png`, all the MoMA house bowl sticker), `dishes/*.webp` (16 stickers with white border), `textures/*.webp` (washi tape), `fonts/jen-hand-v3.woff2` (web font)
 - `tuner/` the size and note-text tuner (DialKit panel, "Copy for Claude" export)
 - `source/photos/` and `source/textures/` full-size originals (photos named by dish id). Kept locally and left out of the repo by `.gitignore`; the game only uses the web-ready copies in `public/`. Back them up separately.
 - `source/font/Jenli_handwriting-with-numbers.ttf` Jen's handwriting font with traced 0-9, tighter spaces, and the broken space kerning (GPOS) removed
