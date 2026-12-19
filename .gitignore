@@ -1,5 +1,5 @@
 # Full-size original images: kept on Jen's machine, not in the repo.
-# The game only uses the web-ready copies in public/dishes and public/textures.
+# The game only uses the web-ready copies in dishes/ and textures/.
 source/photos/
 source/textures/
 
