@@ -305,9 +305,30 @@ function pick(s,x,y,tap){
   if(tap){place(old.x,old.y);void el.offsetWidth;const p=hoverPt(s,m);requestAnimationFrame(()=>{el.classList.add('settle');place(p.x,p.y)})}
   else place(x,y);
 }
+/* Ceramic clink when a dish lands (Dec 19). Synthesised with Web Audio, no sound file: a soft tap plus two
+   inharmonic partials that ring briefly. Bigger dishes sound a little lower. The audio context starts on the
+   first drop (browsers only allow sound after a user action) and fails silently where audio isn't available. */
+let actx=null;
+function clink(k){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime,size=byId[round[k]].scale,f=2600-size*900+Math.random()*120,out=actx.createGain();
+    out.gain.value=.5;out.connect(actx.destination);
+    [[f,.16,.22],[f*2.76,.07,.09]].forEach(([hz,peak,len])=>{
+      const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=hz;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)});
+    const n=actx.createBuffer(1,Math.floor(actx.sampleRate*.02),actx.sampleRate),ch=n.getChannelData(0);
+    for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
+    const src=actx.createBufferSource(),bp=actx.createBiquadFilter(),ng=actx.createGain();
+    src.buffer=n;bp.type='bandpass';bp.frequency.value=3200;bp.Q.value=1.2;ng.gain.value=.25;
+    src.connect(bp).connect(ng).connect(out);src.start(t);
+  }catch(e){}
+}
 function drop(s,x,y){
   if(!held)return;const {k,from,el}=held,top=stacks[s].at(-1),ok=top===undefined||top<k;
-  stacks[ok?s:from].push(k);if(ok&&s!==from)moves++;
+  stacks[ok?s:from].push(k);if(ok&&s!==from)moves++;if(ok)clink(k);
   land={k,x,y};el.remove();held=null;render();land=null;
   say(ok?'':'A bigger dish can’t go on a smaller one.');check();
 }
@@ -325,7 +346,7 @@ function solve(){
   (function h(n,a,b,c){if(!n)return;h(n-1,a,c,b);seq.push([a,c]);h(n-1,b,a,c)})(N,0,1,2);
   let j=0;
   const tick=()=>{if(j>=seq.length){busy=false;check();return}
-    const [a,c]=seq[j++],k=stacks[a].pop(),p=pos[k];stacks[c].push(k);moves++;
+    const [a,c]=seq[j++],k=stacks[a].pop(),p=pos[k];stacks[c].push(k);moves++;clink(k);
     land={k,x:p.x,y:p.y};render();land=null;timer=setTimeout(tick,180)};
   tick();
 }

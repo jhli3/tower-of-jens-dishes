@@ -29,6 +29,7 @@ Working notes for anyone changing the game. The visitor-facing overview is in [R
 - Tags (spot labels, found count) are `#e3e2da` rounded rectangles, a darker shade of the paper (8px corners, white edge), navy handwriting, no shadow.
 - Coral `#f4a68c` marks anything new: a dot on the cupboard button while found dishes are unseen, and a burst sticker with a small navy ! on those dishes in the cupboard (a coral dot in list view).
 - Buttons are pills, icon buttons are circles.
+- Sound: a short ceramic clink when a dish lands (also during Solve it for me), synthesised with Web Audio in `clink()`; bigger dishes are a little lower.
 - Type: Space Grotesk for the UI (14px, 400/600, letter spacing .01em, score numbers 20px); Jen's handwriting for the notes, rules and tags. The page title is visually hidden.
 - Notes: no dish names, just Jen's memories. Commas not semicolons, every note ends in a period, each fits in about 4 lines.
 - Ruled lines under handwriting: the rule sits at .73em inside each .96em line.
