@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dish Hanoi size tuner</title>
+<meta name="claude:search" content="A tuning page for a dish-stacking game: sixteen plate, bowl and mug photo stickers centred in one column from biggest to smallest, with a slider panel beside them to set each one's width. Views show the lineup, a stacked round of four, or all sixteen stacked, a notes view tunes the handwriting text under each sticker, and a copy button exports the values as text. Minimal paper look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@2.3.0/dist/vanilla/styles.css">
+<style>
+@font-face{font-family:'Jen Hand';src:url(fonts/jen-hand-v3.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--bg:#f6f5f1;--ink:#1d1d1b;--soft:#66635d;--line:#cfccc4;--tile:#e8e5de;--acc:#e8622f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;max-width:1400px;margin:0 auto;padding:clamp(20px,3vw,36px) max(3vw,16px) 48px}
+h1{font:400 clamp(38px,5vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 8px}
+.lede{margin:0 0 20px;color:var(--soft);max-width:66ch}
+#stage{min-height:420px}
+.line{display:flex;flex-direction:column;gap:18px;background:linear-gradient(var(--line),var(--line)) calc(50% + 86px) 0/1px 100% no-repeat}
+.item{margin:0;display:grid;grid-template-columns:160px minmax(0,1fr);align-items:center;gap:12px}
+.item .pw{display:flex;justify-content:center}
+.item img,.tower img{display:block;height:auto;margin:0 auto;-webkit-user-drag:none;filter:drop-shadow(0 0 .6px rgba(0,0,0,.28)) drop-shadow(0 4px 4px rgba(30,28,24,.28))}
+.item figcaption{font-size:13px;color:var(--soft);line-height:1.3;text-align:right;order:-1}
+.item b{color:var(--ink);font-weight:600}
+.item .warn{color:var(--acc);font-weight:600;display:block}
+.towerwrap{display:flex;flex-direction:column;align-items:center}
+.tower{position:relative;width:100%}
+.tower .d{position:absolute;left:50%}
+.shelf{height:44px;width:min(100%,520px);border-radius:10px;background:var(--tile);margin-top:-20px}
+.note{font-size:14px;color:var(--soft);margin:12px 0 0;text-align:center}
+aside{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;gap:14px}
+#panel{min-height:120px}
+.out{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.out h2{font-size:15px;margin:0 0 8px}
+textarea{width:100%;height:150px;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;background:#fbfaf7;color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;width:100%;margin-top:10px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#copied{font-size:14px;color:var(--soft);min-height:1.4em;margin:8px 0 0}
+#fail{display:none;color:var(--acc);font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:40px 28px}
+.stk{margin:0;text-align:center}
+.stk .pw{aspect-ratio:1;display:grid;place-items:center}
+.stk img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 .6px rgba(0,0,0,.28)) drop-shadow(0 4px 4px rgba(30,28,24,.28))}
+.memo{font-family:'Jen Hand',cursive;font-size:var(--fs);line-height:var(--lh);letter-spacing:var(--ls);word-spacing:var(--ws);-webkit-text-stroke:var(--sw) currentColor;max-width:var(--mw);color:var(--ink);margin:12px auto 0}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <main>
+    <h1>Dish size tuner</h1>
+    <p class="lede">Every dish in your biggest-to-smallest order, centred in one column so the widths line up. Switch View to Notes to tune how your handwriting reads on the end screen. Slide each size until the dishes feel right next to each other, check a stacked round, then copy the values and paste them to me so I can put them into the game.</p>
+    <div id="stage"></div>
+  </main>
+  <aside>
+    <p id="fail">The slider panel didn’t load. Reload the page to try again.</p>
+    <div id="panel"></div>
+    <div class="out">
+      <h2>Values for Claude</h2>
+      <textarea id="out" readonly aria-label="Values to send to Claude"></textarea>
+      <button class="btn" id="copy">Copy for Claude</button>
+      <button class="btn ghost" id="reset">Reset values</button>
+      <p id="copied" aria-live="polite"></p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/dialkit@2.3.0/dist/vanilla/browser.global.js"></script>
+<script>
+{
+/* Order = Jen's biggest-to-smallest order (Dec 19). scale = sticker width relative to the pasta plate (1 = pasta plate).
+   Defaults = Jen's tuned values (Dec 19); whale plate now above the blue IKEA bowl. a = sticker height / width. */
+const DISHES=[
+  ['pasta-plate','Pasta plate',1.1,.553],['crane-plate','Crane plate',1.05,.485],['speckled-bowl','Speckled bowl',.9,.574],
+  ['house-bowl','Moma house bowl',.85,.618],['crackle-plate','Green crackle plate',.82,.463],['whale-shark-bowl','Whale shark bowl',.77,.599],
+  ['lavender-flower-bowl','Lavender flower bowl',.7,.551],['pebble-bowl','Pebble bowl',.64,.536],['whale-plate','Whale plate',.56,.392],
+  ['blue-ikea-bowl','Blue Ikea bowl',.5,.579],['leaf-bowl','Leaf bowl',.48,.565],['crab-mug','Crab mug',.46,.808],
+  ['bulb-mug','Bulbous green mug',.29,1.201],['gingko-mug','Gingko mug',.37,.827],['shore-cup','Shoreline cup',.24,1.382],['sake-cup','Sake cup',.2,1.099]
+].map(([id,label,scale,a],i)=>({id,label,scale,a,rank:i+1,src:`dishes/${id}.webp`}));
+const NOTES={"pasta-plate": "Big pasta plate, great for holding lots of food but terrible for gauging portions.", "crane-plate": "Gorgeous crane plate that I wish I used more often, reminds me of Chinese tapestries.", "speckled-bowl": "Heavy speckled ceramic bowl, absorbs ALL the heat in the microwave so my food stays cold while it gets hot.", "house-bowl": "MoMA house bowl! Reminds me of the autorefractor eye test image. I currently use it as a candy/cough drop bowl.", "crackle-plate": "Green crackled glaze plate, I use this as a spoon rest.", "whale-shark-bowl": "Whale shark ceramic bowl, the minute I saw this bowl I knew I needed it. It’s the perfect noodle soup bowl.", "lavender-flower-bowl": "Flower bowls, these are my most used bowls! They’re perfect for rice dishes.", "pebble-bowl": "Shallow rim bowl, I recently got these from a plant store off the Argyle stop. It reminds me of a perfectly smooth pebble.", "whale-plate": "Whale plate, I got this from Daiso! Originally meant to be a trinket dish but I like using it as a cheese ’n crackers plate.", "blue-ikea-bowl": "Little blue IKEA bowls, I use these the most to serve congee or mix pi dan with soy sauce.", "leaf-bowl": "Crackled green glaze leaf bowl, I got this when I first moved to Chicago. I love using it for soft boiled eggs for breakfast.", "crab-mug": "Crab mug, I love this for tea, current favorites are oolong and chocolate fig black tea.", "bulb-mug": "Bulbous green mug, I also got this at a craft fair, lowkey this has become my partner’s designated coffee vessel.", "gingko-mug": "IKEA gingko mug, this is my designated coffee vessel, I always fill it about 4/5ths with milk and a shot of espresso.", "shore-cup": "Ceramic cup, the glaze reminds me of the ocean shoreline! It’s got a fun little thumb divot.", "sake-cup": "Sake cup, I lowkey just use this as a regular shot glass for the few occasions that I drink."};
+const ROT=[-2.4,1.9,-1.3,2.6,-2,1.4,-2.8,2.2];
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+let V={view:'Lineup',base:250,overlap:.74,t:{fs:30,lh:.96,ls:-.045,ws:.09,sw:.15,mw:28},s:Object.fromEntries(DISHES.map(d=>[d.id,d.scale]))};
+let round=[];
+const deal=()=>{const ids=DISHES.map((d,i)=>i);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}round=ids.slice(0,4).sort((x,y)=>x-y)};
+deal();
+
+function exportText(){
+  const sizes={};DISHES.forEach(d=>sizes[d.id]=+V.s[d.id].toFixed(2));
+  const t=V.t,noteText={fontSizePx:+t.fs.toFixed(1),lineHeight:+t.lh.toFixed(2),letterSpacingEm:+t.ls.toFixed(3),wordSpacingEm:+t.ws.toFixed(2),strokePx:+t.sw.toFixed(2),maxWidthCh:Math.round(t.mw)};
+  return 'Dish Hanoi sizes (each number = sticker width relative to the pasta plate; 1 = pasta plate width) and end-screen note text settings\n'+
+    JSON.stringify({baseWidthPx:Math.round(V.base),stackOverlap:+V.overlap.toFixed(2),sizes,noteText},null,1);
+}
+function img(d,w){return `<img src="${d.src}" alt="${d.label}" width="${Math.round(w)}" style="width:${w}px;rotate:${ROT[d.rank%8]}deg" draggable="false">`}
+function lineup(){
+  stage.innerHTML='<div class="line">'+DISHES.map((d,i)=>{
+    const w=V.base*V.s[d.id],prev=i?DISHES[i-1]:null,bad=prev&&V.s[d.id]>V.s[prev.id];
+    return `<figure class="item"><div class="pw">${img(d,w)}</div><figcaption><b>${d.rank}. ${d.label}</b><br>${V.s[d.id].toFixed(2)}${bad?`<span class="warn">Wider than #${prev.rank}</span>`:''}</figcaption></figure>`}).join('')+'</div>';
+}
+function tower(list,fitTo){
+  const mx=Math.max(...list.map(d=>V.s[d.id]));
+  let rows=list.map(d=>{const w=V.base*V.s[d.id]/mx;return {d,w,h:w*d.a}});
+  let tot=rows.reduce((t,r,i)=>t+(i<rows.length-1?r.h*V.overlap:r.h),0),k=1;
+  if(fitTo&&tot>fitTo){k=fitTo/tot;rows=rows.map(r=>({...r,w:r.w*k,h:r.h*k}));tot*=k}
+  let y=0,html='';
+  rows.forEach(r=>{html+=`<div class="d" style="bottom:${y}px;width:${r.w}px;margin-left:${-r.w/2}px">${img(r.d,r.w)}</div>`;y+=r.h*V.overlap});
+  stage.innerHTML=`<div class="towerwrap"><div class="tower" style="height:${Math.ceil(tot)+10}px">${html}</div><div class="shelf"></div>
+  <p class="note">${list.map(d=>d.label).join(', ')}${k<1?` · shown at ${Math.round(k*100)}% to fit`:''}. In the game the biggest dish in a round is drawn at the base width.</p></div>`;
+}
+function notesView(){
+  const t=V.t;stage.style.cssText=`--fs:${t.fs}px;--lh:${t.lh};--ls:${t.ls}em;--ws:${t.ws}em;--sw:${t.sw}px;--mw:${t.mw}ch`;
+  stage.innerHTML='<div class="notes">'+DISHES.map(d=>`<figure class="stk"><div class="pw"><div style="width:${30+66*V.s[d.id]/1.1}%">${img(d,0).replace(/width="0" style="width:0px;/,'style="')}</div></div><figcaption><p class="memo">${NOTES[d.id].replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p></figcaption></figure>`).join('')+'</div>';
+}
+function draw(){
+  if(V.view==='Round of 4')tower(round.map(i=>DISHES[i]),0);
+  else if(V.view==='All 16 stacked')tower(DISHES,Math.max(420,innerHeight-220));
+  else if(V.view==='Notes')notesView();
+  else lineup();
+  $('out').value=exportText();
+}
+
+async function copyOut(){
+  const t=exportText();$('out').value=t;
+  try{await navigator.clipboard.writeText(t);$('copied').textContent='Copied. Paste it to me in our conversation.'}
+  catch(e){$('out').focus();$('out').select();$('copied').textContent='Your browser blocked copying, so the text is selected. Press Cmd+C to copy it.'}
+}
+$('copy').addEventListener('click',copyOut);
+$('reset').addEventListener('click',()=>resetAll());
+
+const sizeCfg={};DISHES.forEach(d=>sizeCfg[`${d.rank}. ${d.label}`]=[d.scale,.15,1.3,.01]);
+const cfg={
+  View:{type:'select',options:['Lineup','Round of 4','All 16 stacked','Notes'],default:'Lineup'},
+  'Base width':[250,120,420,1],
+  'Stack overlap':[.74,.4,1,.01],
+  Sizes:sizeCfg,
+  'Note text':{'Font size':[30,14,44,.5],'Line height':[.96,.8,1.8,.01],'Letter spacing':[-.045,-.08,.15,.005],'Word spacing':[.09,-.2,.6,.01],'Stroke weight':[.15,0,1.5,.05],'Line length':[28,14,44,1]},
+  'Deal a new round':{type:'action',label:'Deal a new round'},
+  'Copy for Claude':{type:'action',label:'Copy for Claude'},
+  'Reset values':{type:'action',label:'Reset values'}
+};
+let kit=null;
+function resetAll(){if(kit)kit.resetValues();else{DISHES.forEach(d=>V.s[d.id]=d.scale);V.base=250;V.overlap=.74;V.t={fs:30,lh:.96,ls:-.045,ws:.09,sw:.15,mw:28};draw()}$('copied').textContent='Values reset to your last saved sizes.'}
+function apply(v){
+  V.view=v.View||'Lineup';V.base=+v['Base width'];V.overlap=+v['Stack overlap'];
+  const n=v['Note text']||{};V.t={fs:+(n['Font size']??30),lh:+(n['Line height']??.96),ls:+(n['Letter spacing']??-.045),ws:+(n['Word spacing']??.09),sw:+(n['Stroke weight']??.15),mw:+(n['Line length']??28)};
+  DISHES.forEach(d=>{const x=v.Sizes?.[`${d.rank}. ${d.label}`];if(typeof x==='number')V.s[d.id]=x});
+  draw();
+}
+if(window.DialKit){
+  DialKit.createDialRoot({target:$('panel'),mode:'inline',theme:'light'});
+  kit=DialKit.createDialKit('Dish sizes',cfg,{id:'dish-sizes',persist:true,onAction:a=>{
+    if(a==='Deal a new round'){deal();if(V.view!=='Round of 4')kit.setValue('View','Round of 4');else draw()}
+    if(a==='Copy for Claude')copyOut();
+    if(a==='Reset values')resetAll();
+  }});
+  kit.subscribe(apply,true);
+}else{$('fail').style.display='block';draw()}
+addEventListener('resize',()=>{if(V.view==='All 16 stacked')draw()});
+}
+</script>
+</body>
+</html>
