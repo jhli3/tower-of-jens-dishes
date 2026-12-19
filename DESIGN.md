@@ -18,8 +18,8 @@ Working notes for anyone changing the game. The visitor-facing overview is in [R
 
 ## Design decisions (settled with Jen, Dec 18-19 2026)
 - Tilted view during play (dishes drawn from slightly above so the inside pattern shows).
-- Game screen is one centred column: score and hint line, then the board, sized to fit the window. Reset, Solve it for me and the cupboard button float pinned at the bottom centre, in the same spot as the cupboard screen's Continue / Start over.
-- Phones work turned sideways too: in landscape the top tightens and the game buttons stack in a column on the right so the board keeps its height.
+- Game screen is one centred column: score and hint line, then the board, sized to fit the window and centred between the top of the page and the buttons when it hits its width cap. Reset, Solve it for me and the cupboard button float pinned at the bottom centre, in the same spot as the cupboard screen's Continue / Start over.
+- Phones work turned sideways too: in landscape the buttons stay at the bottom centre, closer to the edge, and the top tightens so the board keeps as much height as it can.
 - Jen's rules, in her handwriting on ruled lines, are a taped paper card that pulls down from the top when you click the navy bookmark ribbon (little note icon) hanging off the top right of the page. It drops by itself on a first visit.
 - The three spots are Sink, Counter and Cupboard, each a strip of washi tape (zigzag torn ends, slight tilt) under the stack. Tape textures are Jen's photos: blue speckle (sink), marble (counter), woodgrain turned so the grain runs lengthwise (cupboard), as 800x100 crops in `textures/`.
 - Winning fades the game out to an on-page "cupboard" of face-up stickers with a note under each (no modal); hover lifts and tilts a sticker. A toggle in its top right switches between grid and list (small dish beside its note); the choice is remembered. Continue / Play again and Start over float at the bottom centre.

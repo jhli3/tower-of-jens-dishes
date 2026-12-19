@@ -72,12 +72,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
    The board sizes itself to end just above them (see measure). */
 .bar,.again{position:fixed;z-index:20;bottom:44px;left:50%;translate:-50% 0;display:flex;flex-wrap:nowrap;gap:10px}
 .bar .btn,.again .btn{box-shadow:0 4px 14px rgba(21,32,61,.18)}
-/* Phone turned sideways (short and wide): tighter top, and the game buttons stack in a column on the right so the board keeps its height */
+/* Phone turned sideways (short and wide): buttons stay at the bottom centre (Jen's call) but sit closer to the edge,
+   and the top tightens, so the board keeps as much height as it can */
 @media(orientation:landscape) and (max-height:500px){
   .band{padding-top:8px}
   .stats{min-height:0}
-  #game{padding-right:150px}
-  .bar{flex-direction:column;left:auto;right:16px;bottom:auto;top:50%;translate:0 -50%}
+  .bar,.again{bottom:12px}
   .notes{max-height:calc(100dvh - 48px);overflow-y:auto}
 }
 .stat{color:var(--soft)}
@@ -258,20 +258,22 @@ function dims(k){const d=byId[round[k]],w=W0*d.scale/roundMax();return {d,w,h:w*
 /* Fit the board to the window (Dec 19): the score, board and buttons fill the first screen; Jen's rules card sits just
    below and may need a scroll on short windows (Jen asked for bigger dishes over fitting the card).
    need = tallest the board must be per px of W0, which is a dish lifted above the rest of the full stack (hoverPt).
-   avail = room between the board's top and the pinned buttons, less the hanging spot labels (22px) and a gap;
-   when the buttons sit in a side column (phone landscape), down to the bottom of the window instead.
+   avail = room between the board's top and the pinned buttons, less the hanging spot labels (22px) and a gap.
+   When the dishes hit their width cap the board is shorter than that room; half the spare goes above the score row
+   so the game sits centred between the top of the page and the buttons (Dec 19, Jen asked for a smaller gap above the buttons).
    Width caps at BASE: 260, Jen's in-between pick after trying 340 (too big); her original tuned value was 250. Relative sizes unchanged; also capped at 96% of a spot. */
-const sideBar=matchMedia('(orientation:landscape) and (max-height:500px)'); // keep in step with the CSS media query
+let lift=0;const statsRow=document.querySelector('.stats'); // lift = spare height moved above the game to centre it
 function measure(){
   spotW=board.clientWidth/3;
   const max=Math.min(spotW*.96,BASE),rm=roundMax(),f=id=>byId[id].scale/rm;
   let run=0,need=0;round.forEach(id=>{const h=f(id)*byId[id].a;need=Math.max(need,run+h);run+=h*STEP});
   const pad=CH+20,br=board.getBoundingClientRect(),
     bar=document.querySelector('.bar').getBoundingClientRect(),
-    floor=sideBar.matches?innerHeight-34:bar.top-48,
-    avail=floor-br.top;
+    floor=bar.top-48,
+    avail=floor-(br.top-lift);
   W0=Math.max(60,Math.min(max,(avail-pad)/need));
   BH=Math.round(pad+W0*need);board.style.height=BH+'px';
+  lift=Math.max(0,Math.floor((avail-BH)/2));statsRow.style.marginTop=lift+'px';
 }
 function make(k,m){
   const el=document.createElement('div');el.className='dish';el.style.width=m.w+'px';el.style.height=m.h+'px';
