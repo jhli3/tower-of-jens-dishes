@@ -341,13 +341,14 @@ function check(){
 }
 function reset(){clearTimeout(timer);busy=false;if(held){held.el.remove();held=null}
   stacks=[[0,1,2,3],[],[]];moves=0;won=false;say('');render()}
+const SOLVE_MS=360; // pause between Solve it for me moves; was 180, then 270; Jen asked for slower again (Dec 19)
 function solve(){
   if(won)return;reset();busy=true;const seq=[];
   (function h(n,a,b,c){if(!n)return;h(n-1,a,c,b);seq.push([a,c]);h(n-1,b,a,c)})(N,0,1,2);
   let j=0;
   const tick=()=>{if(j>=seq.length){busy=false;check();return}
     const [a,c]=seq[j++],k=stacks[a].pop(),p=pos[k];stacks[c].push(k);moves++;clink(k);
-    land={k,x:p.x,y:p.y};render();land=null;timer=setTimeout(tick,180)};
+    land={k,x:p.x,y:p.y};render();land=null;timer=setTimeout(tick,SOLVE_MS)};
   tick();
 }
 
