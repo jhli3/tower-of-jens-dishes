@@ -20,16 +20,18 @@ Working notes for anyone changing the game. The visitor-facing overview is in [R
 - Tilted view during play (dishes drawn from slightly above so the inside pattern shows).
 - Game screen is one centred column: score and hint line, then the board, sized to fit the window and centred between the top of the page and the buttons when it hits its width cap. Reset, Solve it for me and the cupboard button float pinned at the bottom centre, in the same spot as the cupboard screen's Continue / Start over.
 - Phones work turned sideways too: in landscape the buttons stay at the bottom centre, closer to the edge, and the top tightens so the board keeps as much height as it can.
-- Jen's rules, in her handwriting on ruled lines, are a taped paper card that pulls down from the top when you click the navy bookmark ribbon (little note icon) hanging off the top right of the page. It drops by itself on a first visit.
+- Jen's rules, in her handwriting on ruled lines, are a taped paper note that drops in on every page load (Dec 20). Closing it tucks the same sheet into the top right corner of the window, where its edge keeps peeking out with "How to play" on it; tapping that pulls it back. This replaced the bookmark ribbon, which didn't read as instructions.
 - The three spots are Sink, Counter and Cupboard, each a strip of washi tape (zigzag torn ends, slight tilt) under the stack. Tape textures are Jen's photos: blue speckle (sink), marble (counter), woodgrain turned so the grain runs lengthwise (cupboard), as 800x100 crops in `textures/`.
-- Winning fades the game out to an on-page "cupboard" of face-up stickers with a note under each (no modal); hover lifts and tilts a sticker. A toggle in its top right switches between grid and list (small dish beside its note); the choice is remembered. Continue / Play again and Start over float at the bottom centre.
-- Each round deals 4 random dishes, unfound first. Unfound ones show as faint silhouettes with "Not found yet".
-- Saved data lives in localStorage under the `tower-of-jens-dishes-` prefix (`collected-v1`, `viewed-v1`, `notes-seen-v1`, `cupboard-view-v1`). Older `dish-hanoi-` keys are moved over on load.
+- Winning fades the game out to an on-page "cupboard": a gallery of face-up stickers only, 4 x 4 on wide screens, 3 across on phones, 8 across sideways (Dec 20). Hover lifts and tilts a sticker; clicking one flies it onto a taped paper card with Jen's note underneath. A toggle in the top right switches to a list (small dish beside its note); the choice is remembered. Continue / Play again and Start over float at the bottom centre.
+- Each round deals 4 random dishes, unfound first. Unfound ones show as faint silhouettes that give a small shake when tapped ("Not found yet" shows in list view and is read by screen readers).
+- Saved data lives in localStorage under the `tower-of-jens-dishes-` prefix (`collected-v1`, `viewed-v1`, `cupboard-view-v1`). Older `dish-hanoi-` keys are moved over on load.
 - Colours (tuned by Jen in `tuner/style.html`): paper `#f5f5f2`, deep navy ink `#15203d` for buttons and numbers, secondary text `#56607a`, borders `#c3cad8`. Handwriting is navy `#1f2d52` (lighter `#858ca0` for "Not found yet"), on ruled lines of `#15203d` at 12%.
 - Tags (spot labels, found count) are `#e3e2da` rounded rectangles, a darker shade of the paper (8px corners, white edge), navy handwriting, no shadow.
 - Coral `#f4a68c` marks anything new: a dot on the cupboard button while found dishes are unseen, and a burst sticker with a small navy ! on those dishes in the cupboard (a coral dot in list view).
 - Buttons are pills, icon buttons are circles.
-- Sound: a short ceramic clink when a dish lands (also during Solve it for me), synthesised with Web Audio in `clink()`; bigger dishes are a little lower.
+- Sound: a short ceramic clink when a dish lands (also during Solve it for me), synthesised with Web Audio in `clink()`; bigger dishes are a little lower. The clink is timed to touchdown, not to letting go.
+- Motion (Dec 20): a held dish trails the finger slightly and leans into its movement, and on touch it sits above the fingertip. Drops accelerate, squash on landing and nudge the stack; refused moves shake the dish in the way; new rounds are dealt one dish at a time; a solved stack hops. Buttons and stickers give under a press, since touch has no hover. All scripted motion goes through `anim()` and `follow()`, which switch off for Reduce Motion; screens then only cross-fade.
+- iOS: the script is wrapped in a function on purpose. In a bare `{ }` block, iOS 15 Safari can't see the block's `const`/`let` from functions declared in it and the whole game breaks. Stray iOS resizes are ignored unless the size really changed, so they can't cut an animation short.
 - Type: Space Grotesk for the UI (14px, 400/600, letter spacing .01em, score numbers 20px); Jen's handwriting for the notes, rules and tags. The page title is visually hidden.
 - Notes: no dish names, just Jen's memories. Commas not semicolons, every note ends in a period, each fits in about 4 lines.
 - Ruled lines under handwriting: the rule sits at .73em inside each .96em line.
@@ -46,4 +48,4 @@ The bulbous green mug is set smaller than the mugs ranked below it on purpose: i
 All of this lives in the `DISHES` array and the CSS variables in `index.html`.
 
 ## Testing status
-Layout, colours, the note, the cupboard views and saved data have been checked in a Chromium browser at desktop and phone sizes. Not yet checked on a real phone or tablet: touch-drag feel and how the animations look on device.
+Checked in Chromium at desktop, phone and sideways sizes, and in iOS 15.5 Safari in the iPhone 12 simulator (scripted touches). Not yet checked on a real phone: how dragging and the animations feel under a finger.

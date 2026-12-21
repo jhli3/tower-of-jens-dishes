@@ -41,12 +41,14 @@ body{background:var(--bg);color:var(--ink);font:var(--sans-w) var(--sans-size)/1
 .lede p,.lede ol{margin:0}
 .lede ol{padding-left:1.3em}
 .lede .last{margin-top:.96em}
+/* Touch: no grey tap flash; every button gives a little under the finger instead (see .btn:active) */
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font:var(--sans-bold) var(--sans-size) var(--bf);letter-spacing:var(--sans-ls);cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #board{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;height:420px;margin-top:12px;text-align:left}
 
 .counter{position:absolute;left:0;right:0;bottom:0;height:52px;border-radius:10px;background:var(--tile);box-shadow:inset 0 4px 0 rgba(0,0,0,.05)}
-.spot{position:absolute;top:0;bottom:0;background:none;border:0;padding:0;border-radius:12px;cursor:grab;color:inherit}
+.spot{position:absolute;top:0;bottom:0;background:none;border:0;padding:0;border-radius:12px;cursor:grab;color:inherit;touch-action:none}
 .spot span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:600;font-size:15px;color:var(--soft)}
 .spot.hot{background:rgba(0,0,0,.035)}
 .spot.hot span{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
@@ -65,7 +67,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .dish{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .dish.held{z-index:30}
 .dish img,.pic img{display:block;width:100%;height:auto;rotate:var(--r);-webkit-user-drag:none;filter:drop-shadow(0 0 .6px rgba(0,0,0,.28)) drop-shadow(0 4px 4px rgba(30,28,24,.28))}
-.settle{transition:transform .26s cubic-bezier(.2,.8,.3,1)}
+/* A picked-up dish swells a touch; its position and tilt come from follow(), its landing from land() in the script (Dec 20) */
+.dish img{transform-origin:50% 100%;transition:scale .22s cubic-bezier(.3,1.6,.5,1)}
+.dish.up img{scale:1.07}
 .stats,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px}
 .stats{gap:4px 24px;position:relative}
 /* Game buttons float pinned bottom centre, in the same spot as the cupboard's buttons, no shadow (Dec 19).
@@ -81,13 +85,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 }
 .stat{color:var(--soft)}
 .stat b{color:var(--ink);font-size:var(--num-size);font-weight:var(--sans-bold);margin-left:4px}
-.btn{min-height:44px;padding:0 20px;border-radius:999px;white-space:nowrap;border:0;background:var(--ink);color:#fff}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;white-space:nowrap;border:0;background:var(--ink);color:#fff;transition:scale .18s cubic-bezier(.3,1.6,.5,1)}
+.btn:active,.vt:active{scale:.94}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 /* hint and status line, under the score; keeps its height when empty so the board doesn't jump */
 #msg{font-size:calc(var(--sans-size) - 1.5px);font-weight:var(--sans-w);color:var(--soft);min-height:1.5em;margin:2px 0 0}
-#game{transition:opacity .6s ease}
+#game{transition:opacity .26s cubic-bezier(.4,0,.7,1)}
 #game.out{opacity:0;pointer-events:none}
-#end{display:none;opacity:0;transition:opacity .7s ease}
+#end{display:none;opacity:0;transition:opacity .26s cubic-bezier(.2,.6,.3,1)}
 #end.on{display:block}
 #end.vis{opacity:1}
 /* Found counter on the cupboard screen, a pill like New! (Dec 19) */
@@ -95,16 +100,24 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 /* Ruled lines under notes (Dec 19). Rule sits just under the baseline: baseline is .692em into each .96em line */
 .memo,.lede{background-image:linear-gradient(to bottom,transparent .73em,var(--rule) .73em,var(--rule) calc(.73em + 1px),transparent calc(.73em + 1px));background-size:100% .96em;background-repeat:repeat-y}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:40px 28px;margin:32px 0 36px}
-.stk{margin:0;text-align:center}
-.pw{aspect-ratio:1;display:grid;place-items:center;position:relative}
-.pic{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
-.stk:not(.lock):hover .pic{transform:translateY(-8px) rotate(4deg) scale(1.04)}
+/* Cupboard gallery (Dec 20): stickers only, 4 x 4 on wide screens and 3 across on phones; Jen's note lives in the card a sticker opens.
+   Each .stk is a button. The height cap keeps all 16 on one screen where it can. */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 28px;max-width:clamp(520px,calc((100dvh - 300px)*1.4),900px);margin:20px auto 24px}
+.stk{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;text-align:center;border-radius:14px}
+.stk.lock{cursor:default}
+.stk .memo{display:none}
+.pw{aspect-ratio:5/4;display:grid;place-items:center;position:relative}
+.pic{display:block;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+@media(hover:hover){.stk:not(.lock):hover .pic{transform:translateY(-8px) rotate(4deg) scale(1.04)}}
+.stk:not(.lock):active .pic{transform:scale(.93);transition-duration:.12s}
+.stk.away .pic{visibility:hidden}
+@media(max-width:760px){.grid:not(.list){grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 14px;max-width:none}.grid:not(.list) .stk:last-child{grid-column:2}}
+@media(orientation:landscape) and (max-height:500px){.grid:not(.list){grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;max-width:none;margin-top:8px}.grid:not(.list) .stk:last-child{grid-column:auto}}
 .lock .pic img{filter:brightness(0);opacity:.07}
 /* note text settings tuned by Jen in the tuner (Dec 19); keep as is */
 .memo{font:400 30px/.96 var(--hand);letter-spacing:-.045em;word-spacing:.09em;-webkit-text-stroke:.15px currentColor;color:var(--pen);max-width:28ch;margin:12px auto 0}
 .lock .memo{color:var(--pen-soft);-webkit-text-stroke:0}
-.newmark{position:absolute;top:2%;right:4%;z-index:2;width:46px;height:46px;rotate:-12deg}
+.newmark{position:absolute;top:0;right:2%;z-index:2;width:clamp(28px,24%,42px);aspect-ratio:1;rotate:-12deg}
 .newmark svg{display:block;width:100%;height:100%;overflow:visible}
 /* Cupboard header: found count on the left, grid/list toggle on the right (Dec 19) */
 .endhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -117,12 +130,23 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .grid.list{grid-template-columns:minmax(0,1fr);gap:22px;max-width:680px;margin:28px auto 36px}
 .grid.list .stk{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:24px;text-align:left}
 .grid.list .pw{width:96px}
-.grid.list .memo{margin:0;max-width:34ch}
+.grid.list .memo{display:block;margin:0;max-width:34ch}
 .grid.list .newmark{display:none}
 .grid.list .newdot{display:block}
 /* Cupboard buttons: same floating bottom-centre spot as the game buttons (rule above); they stay put while you scroll.
    #end gets bottom padding so the last notes can scroll clear of them. */
 .again .btn{min-width:120px}
+/* Dish card (Dec 20): tap a sticker and it flies out of the gallery onto a taped paper card with Jen's note underneath.
+   The paper is its own layer so the sticker can travel independently of it. */
+.card{position:fixed;z-index:60;left:50%;top:50%;translate:-50% -50%;width:min(calc(100vw - 40px),380px);padding:44px 26px 34px;display:none;outline:none;touch-action:none}
+.card.on{display:block}
+.card.closing{pointer-events:none}
+.card-paper{position:absolute;inset:0;background:#fffdf8;rotate:-1deg;box-shadow:0 12px 32px rgba(30,28,24,.2),0 1px 2px rgba(30,28,24,.12)}
+.card-paper::before{content:'';position:absolute;top:-14px;left:50%;translate:-50% 0;rotate:-2deg;width:120px;height:30px;background:#d4b083 url(textures/cupboard.webp) center/cover;opacity:.92;clip-path:polygon(0% 0%,6% 15%,0% 30%,6% 45%,0% 60%,6% 75%,0% 100%,100% 100%,94% 85%,100% 70%,94% 55%,100% 40%,94% 25%,100% 0%)}
+.card-stage{position:relative;height:210px;display:grid;place-items:center}
+.card .memo{position:relative;margin-top:22px;text-align:center}
+#cardx{position:absolute;z-index:2;top:10px;right:10px;background:none;color:var(--soft)}
+@media(orientation:landscape) and (max-height:500px){.card.on{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:22px;width:min(calc(100vw - 40px),620px);padding:30px 52px 30px 26px}.card .memo{margin:0}}
 #end{padding-bottom:110px}
 /* Icon-only buttons (Jen's Cupboard, How to play) */
 .btn.icon{width:44px;padding:0;display:inline-grid;place-items:center;border-radius:50%}
@@ -130,33 +154,37 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #see{position:relative}
 #see.has-new::after{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:var(--coral);border:2px solid #fff}
 .btn.icon svg{width:22px;height:22px}
-/* Jen's notes (Dec 19): a navy bookmark ribbon (little note icon) hangs off the top edge of the page, lined up with the content's right edge.
-   Clicking it pulls her taped paper note down from the top over the game; Got it, Esc or a click outside sends it back up.
-   It drops by itself once on a first visit. The ribbon belongs to the game screen, so it's gone on the cupboard screen. */
-.bookmark{position:fixed;z-index:30;top:0;right:max(4vw,16px,calc((100vw - 1100px)/2));width:40px;height:60px;padding:14px 0 0;border:0;
-  background:none;color:#fff;display:grid;justify-items:center;align-content:start;cursor:pointer;transition:height .2s ease}
-.bookmark::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
-.bookmark:hover,.bookmark:focus-visible{height:68px}
-/* keyboard focus: a thin orange ring around the ribbon (the shape lives on ::before so the ring isn't clipped) */
-.bookmark:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-.bookmark svg{width:18px;height:18px}
-.notes{position:fixed;z-index:50;left:50%;top:0;width:min(calc(100vw - 32px),560px);text-align:left;background:#fffdf8;padding:34px 30px 22px;
-  box-shadow:0 12px 32px rgba(30,28,24,.2),0 1px 2px rgba(30,28,24,.12);rotate:-1.2deg;
-  translate:-50% calc(-100% - 40px);visibility:hidden;transition:translate .5s cubic-bezier(.2,.9,.25,1.08),visibility 0s .5s}
-.notes.open{translate:-50% 36px;visibility:visible;transition:translate .5s cubic-bezier(.2,.9,.25,1.08),visibility 0s}
+/* Jen's note (Dec 20): the rules open on every page load as a taped paper note. Closing it tucks the same sheet into the top
+   right corner of the window, where its edge keeps peeking out with "How to play" on it; tapping that pulls it back.
+   It belongs to the game screen, so it's gone on the cupboard screen.
+   Both states are offsets of one element so it travels between them. --pw/--ph = how much of the sheet peeks out. */
+.notes{--pw:132px;--ph:56px;position:fixed;z-index:30;left:50%;top:0;width:min(calc(100vw - 32px),560px);text-align:left;background:#fffdf8;padding:34px 30px 22px;
+  box-shadow:0 12px 32px rgba(30,28,24,.2),0 1px 2px rgba(30,28,24,.12);transform-origin:0 100%;
+  translate:calc(50vw - var(--pw)) calc(-100% + var(--ph));rotate:-7deg;transition:translate .6s cubic-bezier(.5,0,.15,1),rotate .6s cubic-bezier(.5,0,.15,1)}
+.notes.open{z-index:50;translate:-50% 36px;rotate:-1.2deg;transition:translate .5s cubic-bezier(.2,.9,.25,1.04),rotate .5s cubic-bezier(.2,.9,.25,1)}
+/* before the first drop: waiting above the page */
+.notes.pre{translate:-50% calc(-100% - 40px);rotate:-1.2deg;transition:none}
+.notes .lede,.gotit{transition:opacity .2s linear,visibility 0s}
+.notes:not(.open) .lede,.notes:not(.open) .gotit{opacity:0;visibility:hidden;transition:opacity .2s linear,visibility 0s .2s}
+.peek{position:absolute;inset:0;border:0;padding:0;background:none;cursor:pointer;visibility:hidden;opacity:0;transition:opacity .15s linear}
+.notes:not(.open) .peek{visibility:visible;opacity:1;transition:opacity .25s linear .2s}
+.peek span{position:absolute;left:14px;bottom:12px;font:400 25px/.96 var(--hand);letter-spacing:-.03em;word-spacing:.09em;color:var(--pen);white-space:nowrap;padding-right:200px;border-bottom:1px solid var(--rule)}
+@media(hover:hover){.notes:not(.open):hover{--ph:68px;--pw:140px;transition-duration:.25s}}
+.peek:active span{opacity:.6}
+.peek:focus-visible{outline-offset:-4px}
 .notes::before{content:'';position:absolute;top:-14px;left:50%;translate:-50% 0;rotate:3deg;width:130px;height:30px;background:#7fc6cf url(textures/sink.webp) center/cover;opacity:.92;clip-path:polygon(0% 0%,6% 15%,0% 30%,6% 45%,0% 60%,6% 75%,0% 100%,100% 100%,94% 85%,100% 70%,94% 55%,100% 40%,94% 25%,100% 0%)}
-.gotit{display:block;margin:18px auto 0}
-.scrim{position:fixed;inset:0;z-index:40;background:rgba(29,29,27,.28);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.notes .gotit{display:block;margin:18px auto 0}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(29,29,27,.28);opacity:0;pointer-events:none;touch-action:none;transition:opacity .3s linear}
 .scrim.on{opacity:1;pointer-events:auto}
-@media(max-width:760px){.notes{padding:34px 22px 20px}.lede{font-size:23px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.stk:not(.lock):hover .pic{transform:none}}
+@media(max-width:760px){.notes{--pw:118px;--ph:50px;padding:34px 22px 20px}.lede{font-size:23px}}
+/* Reduce Motion: nothing travels, bounces or tilts, but screens, note and card still cross-fade (script side: anim() and follow()) */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-property:opacity!important;animation:none!important}.stk .pic{transform:none!important}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
   <h1 class="vh">Tower of Jen’s Dishes</h1>
   <section id="game">
-    <button class="bookmark" id="help" aria-label="Jen’s note: how to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19M9 11.5h7M9 15h7M9 18.5h4"/></svg></button>
       <div class="stats">
         <span class="stat">Moves<b id="moves">0</b></span>
         <span class="stat">Best possible<b>15</b></span>
@@ -173,7 +201,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
         <button class="btn ghost" id="solve">Solve it for me</button>
         <button class="btn ghost icon" id="see" aria-label="Jen’s Cupboard" title="Jen’s Cupboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="1.5"/><path d="M12 3v16M6.5 19v2M17.5 19v2"/><circle cx="10" cy="11" r=".6" fill="currentColor"/><circle cx="14" cy="11" r=".6" fill="currentColor"/></svg></button>
       </div>
-    <div class="notes" id="notes">
+    <div class="notes pre" id="notes">
+     <button class="peek" id="help" aria-label="Jen’s note: how to play"><span aria-hidden="true">How to play</span></button>
      <div class="lede" id="lede">
       <p>The Tower of Hanoi but if it was my dirty dishes :) Rules are as follows:</p>
       <ol>
@@ -187,9 +216,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     </div>
   </section>
   <div class="scrim" id="scrim"></div>
-  <section id="end" aria-live="polite">
+  <section id="end">
     <div class="endhead">
-      <p class="count" id="endcount"></p>
+      <p class="count" id="endcount" aria-live="polite"></p>
       <div class="viewtoggle" role="group" aria-label="Cupboard layout">
         <button class="vt" id="vgrid" aria-pressed="true" aria-label="Grid view" title="Grid view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
         <button class="vt" id="vlist" aria-pressed="false" aria-label="List view" title="List view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="4.5" height="4.5" rx="1.2"/><rect x="3.5" y="15" width="4.5" height="4.5" rx="1.2"/><path d="M11.5 6.75h9M11.5 17.25h9"/></svg></button>
@@ -199,9 +228,16 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <div class="again"><button class="btn" id="again">Play again</button><button class="btn ghost" id="restart">Start over</button></div>
   </section>
 </div></main>
+<div class="card" id="card" role="dialog" aria-modal="true" tabindex="-1">
+  <div class="card-paper" id="cardpaper"></div>
+  <button class="btn icon" id="cardx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="card-stage"><div class="pic" id="cardpic"><img id="cardimg" alt=""></div></div>
+  <p class="memo" id="cardnote"></p>
+</div>
 
 <script>
-{
+/* A function, not a bare { } block: iOS 15 Safari can't see a block's const/let from functions declared inside it, which broke the whole game there (Dec 20) */
+(()=>{
 /* size = rank from Jen's own biggest-to-smallest order (16 = biggest; whale plate above blue IKEA bowl per Jen, Dec 19); bigger dishes go lower in the stack.
    scale = on-screen sticker width relative to the pasta plate. User-authored by Jen in the size tuner (Dec 19); keep as is.
    off = horizontal shift (fraction of width) so a mug's body, not its handle, sits centred on the stack; measured from the photo.
@@ -228,14 +264,19 @@ DISHES.forEach((d,i)=>{d.rot=[-2.4,1.9,-1.3,2.6,-2,1.4,-2.8,2.2][i%8];d.src=`dis
 DISHES.forEach(d=>{const im=new Image();im.src=d.src});
 const N=4,CH=52,STEP=.74,BASE=260,KEY='tower-of-jens-dishes-collected-v1',VKEY='tower-of-jens-dishes-viewed-v1';
 /* Saved-data keys were renamed from dish-hanoi-* to tower-of-jens-dishes-* (Dec 19); move anything saved under the old names once. */
-try{['collected-v1','viewed-v1','notes-seen-v1','cupboard-view-v1'].forEach(k=>{const o='dish-hanoi-'+k,n='tower-of-jens-dishes-'+k,v=localStorage.getItem(o);if(v===null)return;if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o)})}catch(e){}
+try{['collected-v1','viewed-v1','cupboard-view-v1'].forEach(k=>{const o='dish-hanoi-'+k,n='tower-of-jens-dishes-'+k,v=localStorage.getItem(o);if(v===null)return;if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o)})}catch(e){}
 const $=id=>document.getElementById(id);
 const band=document.querySelector('.band'),board=$('board'),spots=[0,1,2].map(i=>$('s'+i)),game=$('game'),end=$('end'),grid=$('grid');
 /* "New" sticker for dishes found but not yet seen: a coral burst with a white sticker edge and a small navy ! (Dec 19) */
 const NEWMARK=`<span class="newmark" role="img" aria-label="New"><svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24.0,3.0 28.4,7.6 34.5,5.8 36.0,12.0 42.2,13.5 40.4,19.6 45.0,24.0 40.4,28.4 42.2,34.5 36.0,36.0 34.5,42.2 28.4,40.4 24.0,45.0 19.6,40.4 13.5,42.2 12.0,36.0 5.8,34.5 7.6,28.4 3.0,24.0 7.6,19.6 5.8,13.5 12.0,12.0 13.5,5.8 19.6,7.6" fill="var(--coral)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 16.5v9" stroke="var(--pen)" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="var(--pen)"/></svg></span>`;
 const byId=Object.fromEntries(DISHES.map(d=>[d.id,d]));
 let round=[],stacks=[[0,1,2,3],[],[]],moves=0,won=false,busy=false,timer=0,collected=new Set(),fresh=[],viewed=new Set();
-let held=null,drag=null,land=null,pos={},spotW=300,BH=420,W0=220;
+let held=null,drag=null,land=null,pos={},els={},spotW=300,BH=420,W0=220;
+/* All scripted motion goes through anim(), so Reduce Motion switches it off in one place */
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const anim=(el,frames,opts)=>RM.matches||!el?.animate?null:el.animate(frames,opts);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const at=(x,y,extra='')=>`translate(${x}px,${y}px) ${extra}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -276,7 +317,7 @@ function measure(){
   lift=Math.max(0,Math.floor((avail-BH)/2));statsRow.style.marginTop=lift+'px';
 }
 function make(k,m){
-  const el=document.createElement('div');el.className='dish';el.style.width=m.w+'px';el.style.height=m.h+'px';
+  const el=document.createElement('div');el.className='dish';els[k]=el;el.style.width=m.w+'px';el.style.height=m.h+'px';
   el.innerHTML=`<img src="${m.d.src}" alt="" draggable="false" style="--r:${m.d.rot}deg">`;board.append(el);return el;
 }
 function stackY(s){let y=CH-14;for(const k of stacks[s])y+=dims(k).h*STEP;return y}
@@ -288,32 +329,59 @@ function render(){
     b.setAttribute('aria-label',`${b.textContent}, ${stacks[s].length} dish${stacks[s].length===1?'':'es'}`)});
   for(let s=0;s<3;s++){let y=CH-14;const cx=(s+.5)*spotW;
     for(const k of stacks[s]){const m=dims(k),el=make(k,m),tx=cx-m.w/2-m.d.off*m.w,top=BH-y-m.h,fin=`translate(${tx}px,${top}px)`;
-      if(land&&land.k===k){
-        el.style.transform=`translate(${tx+land.x-cx}px,${top+land.y-(top+m.h/2)}px)`;void el.offsetWidth;
-        requestAnimationFrame(()=>{el.classList.add('settle');el.style.transform=fin});
-      }else el.style.transform=fin;
-      pos[k]={x:cx,y:top+m.h/2};y+=m.h*STEP;
+      el.style.transform=fin;
+      if(land&&land.k===k)fly(k,s,m,tx,top);
+      pos[k]={x:tx+m.w/2,y:top+m.h/2};y+=m.h*STEP;
     }
   }
   $('moves').textContent=moves;updateDot();
 }
-function hoverPt(s,m){const half=m.h/2;return {x:(s+.5)*spotW,y:Math.max(half+8,BH-stackY(s)-half-20)}}
-function place(x,y){held.x=x;held.y=y;held.el.style.transform=`translate(${x-held.m.w/2}px,${y-held.m.h/2}px)`}
-function pick(s,x,y,tap){
+/* Dish motion (Dec 20). A drop falls into place, then the dish squashes, the ones under it give a little and the label dips.
+   Solve it for me moves (land.arc) hop over in an arc. flight = ms until touchdown, so the clink can land with the dish. */
+let flight=0;
+function fly(k,s,m,tx,top){
+  const sx=land.x-m.w/2,sy=land.y-m.h/2,dist=Math.hypot(tx-sx,top-sy);flight=RM.matches?0:land.arc?250:clamp(80+dist*.45,90,220);
+  const from=at(sx,sy,`rotate(${land.tilt||0}deg) scale(${land.arc?1:1.07})`),to=at(tx,top,'rotate(0deg) scale(1)');
+  anim(els[k],land.arc?[{transform:from,easing:'cubic-bezier(.3,.6,.5,1)'},{transform:at((sx+tx)/2,Math.min(sy,top)-30,'rotate(3deg) scale(1.04)'),offset:.5,easing:'cubic-bezier(.5,0,.8,.6)'},{transform:to}]
+    :[{transform:from},{transform:to}],{duration:flight,easing:land.arc?'linear':'cubic-bezier(.45,.05,.8,.6)'});
+  const o={duration:260,delay:flight,easing:'cubic-bezier(.3,.7,.4,1)'};
+  anim(els[k].firstChild,[{transform:'none'},{transform:'scale(1.05,.92)',offset:.25},{transform:'scale(.985,1.025)',offset:.6},{transform:'none'}],o);
+  stacks[s].filter(j=>j!==k).forEach(j=>requestAnimationFrame(()=>anim(els[j]?.firstChild,[{transform:'none'},{transform:'translateY(3px) scale(1.01,.98)',offset:.3},{transform:'none'}],o)));
+  anim(spots[s].lastElementChild,[{transform:'none'},{transform:'translateY(3px)',offset:.3},{transform:'none'}],o);
+}
+/* new round: dishes drop onto the sink one by one, biggest first */
+function dealIn(){stacks[0].forEach((k,i)=>{const p=els[k]?.style.transform;
+  anim(els[k],[{transform:`translateY(-70px) ${p}`,opacity:0},{transform:p,opacity:1}],{duration:300,delay:120+i*80,easing:'cubic-bezier(.35,.1,.5,1.25)',fill:'backwards'})})}
+/* a refused move shakes the dish that was in the way */
+function refuse(k){anim(els[k]?.firstChild,[0,-6,5,-3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:280,easing:'linear'})}
+/* solved: the finished stack hops, top dish first */
+function hop(){[...stacks[2]].reverse().forEach((k,i)=>anim(els[k]?.firstChild,[{transform:'none'},{transform:'translateY(-14px)',offset:.4,easing:'cubic-bezier(.5,0,.8,.6)'},{transform:'none'}],{duration:300,delay:flight+120+i*55,easing:'cubic-bezier(.2,.7,.4,1)'}))}
+
+function hoverPt(s,m){const half=m.h/2;return {x:(s+.5)*spotW-m.d.off*m.w,y:Math.max(half+8,BH-stackY(s)-half-20)}}
+/* A held dish chases its target (the finger, or the hover point after a tap) and leans into the direction it's moving.
+   tau = how lazily it follows, in ms. */
+function follow(now){
+  if(!held)return;const h=held,dt=clamp(now-(h.t||now-16),1,40),f=RM.matches?1:1-Math.exp(-dt/h.tau),px=h.x;h.t=now;
+  h.x+=(h.tx-h.x)*f;h.y+=(h.ty-h.y)*f;
+  h.tilt+=((RM.matches?0:clamp((h.x-px)/dt*7,-9,9))-h.tilt)*(1-Math.exp(-dt/70));
+  h.el.style.transform=at(h.x-h.m.w/2,h.y-h.m.h/2,`rotate(${h.tilt.toFixed(2)}deg)`);requestAnimationFrame(follow);
+}
+function aim(x,y,tau){held.tx=x;held.ty=y;held.tau=tau}
+function pick(s,tap){
   const k=stacks[s].pop(),old=pos[k];render();
-  const m=dims(k),el=make(k,m);el.classList.add('held');held={k,from:s,el,m,x,y,tap};
-  if(tap){place(old.x,old.y);void el.offsetWidth;const p=hoverPt(s,m);requestAnimationFrame(()=>{el.classList.add('settle');place(p.x,p.y)})}
-  else place(x,y);
+  const m=dims(k),el=make(k,m);el.classList.add('held');held={k,from:s,el,m,x:old.x,y:old.y,tilt:0};
+  el.style.transform=at(old.x-m.w/2,old.y-m.h/2);void el.offsetWidth;el.classList.add('up');
+  const p=tap?hoverPt(s,m):old;aim(p.x,p.y,tap?55:24);requestAnimationFrame(follow);
 }
 /* Ceramic clink when a dish lands (Dec 19). Synthesised with Web Audio, no sound file: a soft tap plus two
    inharmonic partials that ring briefly. Bigger dishes sound a little lower. The audio context starts on the
    first drop (browsers only allow sound after a user action) and fails silently where audio isn't available. */
 let actx=null;
-function clink(k){
+function clink(k,delay=0){
   try{
     actx=actx||new (window.AudioContext||window.webkitAudioContext)();
     if(actx.state==='suspended')actx.resume();
-    const t=actx.currentTime,size=byId[round[k]].scale,f=2600-size*900+Math.random()*120,out=actx.createGain();
+    const t=actx.currentTime+delay,size=byId[round[k]].scale,f=2600-size*900+Math.random()*120,out=actx.createGain();
     out.gain.value=.5;out.connect(actx.destination);
     [[f,.16,.22],[f*2.76,.07,.09]].forEach(([hz,peak,len])=>{
       const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=hz;
@@ -326,85 +394,126 @@ function clink(k){
     src.connect(bp).connect(ng).connect(out);src.start(t);
   }catch(e){}
 }
-function drop(s,x,y){
-  if(!held)return;const {k,from,el}=held,top=stacks[s].at(-1),ok=top===undefined||top<k;
-  stacks[ok?s:from].push(k);if(ok&&s!==from)moves++;if(ok)clink(k);
-  land={k,x,y};el.remove();held=null;render();land=null;
+function drop(s){
+  if(!held)return;const {k,from,el,x,y,tilt}=held,top=stacks[s].at(-1),ok=top===undefined||top<k;
+  stacks[ok?s:from].push(k);if(ok&&s!==from)moves++;
+  land={k,x,y,tilt};el.remove();held=null;render();land=null;if(ok)clink(k,flight/1000);else refuse(top);
   say(ok?'':'A bigger dish can’t go on a smaller one.');check();
 }
 function say(t){$('msg').textContent=t}
 function check(){
   if(won||stacks[2].length!==N)return;won=true;
   fresh=round.filter(id=>!collected.has(id));fresh.forEach(id=>collected.add(id));saveCollected();
-  say(`Solved in ${moves} moves${moves===2**N-1?', the best possible':''}.`);render();
-  setTimeout(()=>{if(won)showEnd()},700);
+  say(`Solved in ${moves} moves${moves===2**N-1?', the best possible':''}.`);updateDot();hop();
+  setTimeout(()=>{if(won)showEnd()},flight+720);
 }
-function reset(){clearTimeout(timer);busy=false;if(held){held.el.remove();held=null}
-  stacks=[[0,1,2,3],[],[]];moves=0;won=false;say('');render()}
+function reset(){clearTimeout(timer);busy=false;const was={...pos};if(held){was[held.k]={x:held.x,y:held.y};held.el.remove();held=null}
+  stacks=[[0,1,2,3],[],[]];moves=0;won=false;say('');render();
+  /* strays slide home; returns whether anything had to */
+  let moved=false;stacks[0].forEach(k=>{const dx=was[k]?was[k].x-pos[k].x:0,dy=was[k]?was[k].y-pos[k].y:0;if(Math.hypot(dx,dy)<2)return;moved=true;const p=els[k].style.transform;
+    anim(els[k],[{transform:`translate(${dx}px,${dy}px) ${p}`},{transform:p}],{duration:300,easing:'cubic-bezier(.3,.9,.3,1.08)'})});
+  return moved}
 const SOLVE_MS=360; // pause between Solve it for me moves; was 180, then 270; Jen asked for slower again (Dec 19)
 function solve(){
-  if(won)return;reset();busy=true;const seq=[];
+  if(won)return;const wait=reset()?380:0;busy=true;const seq=[];
   (function h(n,a,b,c){if(!n)return;h(n-1,a,c,b);seq.push([a,c]);h(n-1,b,a,c)})(N,0,1,2);
   let j=0;
   const tick=()=>{if(j>=seq.length){busy=false;check();return}
-    const [a,c]=seq[j++],k=stacks[a].pop(),p=pos[k];stacks[c].push(k);moves++;clink(k);
-    land={k,x:p.x,y:p.y};render();land=null;timer=setTimeout(tick,SOLVE_MS)};
-  tick();
+    const [a,c]=seq[j++],k=stacks[a].pop(),p=pos[k];stacks[c].push(k);moves++;
+    land={k,x:p.x,y:p.y,arc:true};render();land=null;clink(k,flight/1000);timer=setTimeout(tick,SOLVE_MS)};
+  timer=setTimeout(tick,wait);
 }
 
 function showEnd(){
   if(end.classList.contains('on')||game.classList.contains('out'))return;
   if(notes.classList.contains('open'))closeNote();
   grid.innerHTML=DISHES.map(d=>{const got=collected.has(d.id),isNew=got&&(fresh.includes(d.id)||!viewed.has(d.id));
-    return `<figure class="stk${got?'':' lock'}"><div class="pw">${isNew?NEWMARK+'<span class="newdot" aria-hidden="true"></span>':''}<div class="pic" style="width:${30+66*d.scale/1.1}%"><img src="${d.src}" alt="" style="--r:${d.rot}deg"></div></div><figcaption><p class="memo">${got?esc(d.note):'Not found yet'}</p></figcaption></figure>`}).join('');
+    return `<button class="stk${got?'':' lock'}" data-id="${d.id}" aria-label="${got?d.id.replace(/-/g,' ')+(isNew?', new':''):'Not found yet'}"${got?' aria-haspopup="dialog"':''}><span class="pw">${isNew?NEWMARK+'<span class="newdot" aria-hidden="true"></span>':''}<span class="pic" style="width:${30+66*d.scale/1.1}%"><img src="${d.src}" alt="" style="--r:${d.rot}deg"></span></span><span class="memo">${got?esc(d.note):'Not found yet'}</span></button>`}).join('');
   $('endcount').textContent=`${collected.size} of ${DISHES.length} found`;
   $('again').textContent=won?'Play again':'Continue';
   collected.forEach(id=>viewed.add(id));saveViewed();updateDot();
   game.classList.add('out');
-  setTimeout(()=>{game.style.display='none';end.classList.add('on');void end.offsetWidth;end.classList.add('vis');scrollTo({top:0,behavior:'smooth'})},600);
+  setTimeout(()=>{game.style.display='none';end.classList.add('on');scrollTo(0,0);void end.offsetWidth;end.classList.add('vis');
+    /* stickers pop in one after another */
+    [...grid.children].forEach((b,i)=>anim(b,[{opacity:0,transform:'translateY(14px) scale(.9)'},{opacity:1,transform:'none'}],{duration:360,delay:i*26,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'}))},260);
 }
 function backToGame(newDeal){
-  end.classList.remove('vis');
-  setTimeout(()=>{end.classList.remove('on');game.style.display='';if(newDeal||won)deal();say('');render();void game.offsetWidth;game.classList.remove('out');scrollTo({top:0,behavior:'smooth'})},600);
+  if(!end.classList.contains('vis'))return;end.classList.remove('vis');
+  setTimeout(()=>{end.classList.remove('on');game.style.display='';const fresh4=newDeal||won;if(fresh4)deal();say('');scrollTo(0,0);render();void game.offsetWidth;game.classList.remove('out');if(fresh4)dealIn()},260);
 }
+
+/* Dish card: the tapped sticker flies from its place in the gallery onto the card, and back when it closes */
+const card=$('card'),cardPic=$('cardpic'),cardImg=$('cardimg');let cardBtn=null,closing=null;
+const behind=()=>[document.querySelector('.endhead'),grid,document.querySelector('.again')];
+/* transform that puts the card's sticker exactly over the gallery's one */
+function overGallery(){const a=cardBtn.querySelector('img').getBoundingClientRect(),b=cardImg.getBoundingClientRect();
+  return `translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`}
+function openCard(btn,byKeyboard){
+  if(btn.classList.contains('lock')){anim(btn.querySelector('.pic'),[0,-5,4,-2,0].map(x=>({transform:`translateX(${x}px)`})),{duration:260,easing:'linear'});return}
+  if(closing)closing();const d=byId[btn.dataset.id];cardBtn=btn;
+  cardImg.src=d.src;cardImg.style.setProperty('--r',d.rot+'deg');$('cardnote').textContent=d.note;card.setAttribute('aria-label',d.id.replace(/-/g,' '));
+  card.classList.add('on');cardPic.style.width=Math.min($('cardpaper').offsetWidth*.78,cardPic.parentNode.clientWidth,200/d.a)+'px';cardImg.style.aspectRatio=1/d.a;
+  anim(cardPic,[{transform:overGallery()},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.18,.4,1)'});
+  anim($('cardpaper'),[{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.3,1)'});
+  [$('cardnote'),$('cardx')].forEach(e=>anim(e,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,delay:140,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'}));
+  btn.classList.add('away');btn.querySelectorAll('.newmark,.newdot').forEach(e=>e.remove());
+  scrim.classList.add('on');behind().forEach(e=>e.inert=true);(byKeyboard?$('cardx'):card).focus({preventScroll:true});
+}
+function closeCard(byKeyboard){
+  if(!cardBtn||closing)return;const btn=cardBtn;scrim.classList.remove('on');behind().forEach(e=>e.inert=false);
+  card.classList.add('closing');const end1={duration:240,easing:'cubic-bezier(.4,0,.3,1)',fill:'forwards'},runs=[
+    anim(cardPic,[{transform:'none'},{transform:overGallery()}],end1),
+    anim($('cardpaper'),[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.95)'}],{...end1,duration:180}),
+    ...[$('cardnote'),$('cardx')].map(e=>anim(e,[{opacity:1},{opacity:0}],{...end1,duration:110}))];
+  const t=setTimeout(()=>closing(),runs[0]?240:0);
+  closing=()=>{clearTimeout(t);closing=null;cardBtn=null;card.classList.remove('on','closing');btn.classList.remove('away');runs.forEach(a=>a?.cancel())};
+  if(byKeyboard)btn.focus({preventScroll:true});
+}
+grid.addEventListener('click',e=>{const b=e.target.closest('.stk');if(b)openCard(b,e.detail===0)});
+$('cardx').addEventListener('click',e=>closeCard(e.detail===0));
 
 const pt=e=>{const r=board.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
 const spotAt=x=>Math.max(0,Math.min(2,Math.floor(x/spotW)));
 const hot=s=>spots.forEach((b,i)=>b.classList.toggle('hot',i===s));
 board.addEventListener('pointerdown',e=>{
   if(busy||won||e.button>0)return;const {x,y}=pt(e),s=spotAt(x);
-  if(held){drop(s,held.x,held.y);return}
+  if(held){drop(s);return}
   if(!stacks[s].length)return;
-  e.preventDefault();drag={id:e.pointerId,x0:x,y0:y,moved:false,s};
-  pick(s,x,y,false);board.setPointerCapture(e.pointerId);
+  e.preventDefault();pick(s,false);
+  /* keep hold of the dish where it was grabbed; on touch, raise it so the finger doesn't cover it */
+  const {m}=held;let oy=clamp(held.y-y,-m.h*.4,m.h*.4);if(e.pointerType==='touch')oy=Math.min(oy,-m.h*.25-10);
+  drag={id:e.pointerId,x0:x,y0:y,moved:false,s,ox:clamp(held.x-x,-m.w*.4,m.w*.4),oy};
+  aim(x+drag.ox,y+oy,24);board.setPointerCapture(e.pointerId);
 });
 board.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id||!held)return;const {x,y}=pt(e);
-  if(Math.hypot(x-drag.x0,y-drag.y0)>6)drag.moved=true;place(x,y);hot(spotAt(x));
+  if(Math.hypot(x-drag.x0,y-drag.y0)>6)drag.moved=true;aim(x+drag.ox,y+drag.oy,24);hot(spotAt(x));
 });
 board.addEventListener('pointerup',e=>{
   if(!drag||e.pointerId!==drag.id)return;const {x}=pt(e),d=drag;drag=null;hot(-1);if(!held)return;
-  if(!d.moved){held.tap=true;const p=hoverPt(d.s,held.m);held.el.classList.add('settle');place(p.x,p.y);say('Now tap where it goes.')}
-  else drop(spotAt(x),held.x,held.y);
+  if(!d.moved){const p=hoverPt(d.s,held.m);aim(p.x,p.y,55);say('Now tap where it goes.')}
+  else drop(spotAt(x));
 });
-board.addEventListener('pointercancel',()=>{if(!drag)return;drag=null;hot(-1);if(held)drop(held.from,held.x,held.y)});
+board.addEventListener('pointercancel',()=>{if(!drag)return;drag=null;hot(-1);if(held)drop(held.from)});
+/* iOS only applies :active while a touch listener exists */
+document.addEventListener('touchstart',()=>{},{passive:true});
 spots.forEach((b,s)=>b.addEventListener('click',e=>{
   if(e.detail!==0||busy||won)return;
-  if(held)drop(s,held.x,held.y);else if(stacks[s].length){pick(s,0,0,true);say('Now pick where it goes.')}
+  if(held)drop(s);else if(stacks[s].length){pick(s,true);say('Now pick where it goes.')}
 }));
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(notes.classList.contains('open')){closeNote();$('help').focus()}else if(held&&!drag)drop(held.from,held.x,held.y)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(cardBtn)closeCard(true);else if(notes.classList.contains('open')){closeNote();$('help').focus()}else if(held&&!drag)drop(held.from)});
 
-/* Small-screen taped note, see the CSS comment. Shown once per browser (SEEN), then from the ? button. */
-const SEEN='tower-of-jens-dishes-notes-seen-v1';
+/* Jen's note: opens on every page load, then tucks into the corner; see the CSS comment (Dec 20) */
 const notes=$('notes'),scrim=$('scrim');
 /* Focus follows the note only for keyboard use, so mouse and touch users don't get a leftover focus ring (Dec 19) */
 function openNote(byKeyboard){notes.classList.add('open');scrim.classList.add('on');if(byKeyboard)$('gotit').focus()}
-function closeNote(){notes.classList.remove('open');scrim.classList.remove('on');try{localStorage.setItem(SEEN,'1')}catch(e){}}
+function closeNote(){notes.classList.remove('open');scrim.classList.remove('on')}
 $('help').addEventListener('click',e=>openNote(e.detail===0));
 $('gotit').addEventListener('click',e=>{closeNote();if(e.detail===0)$('help').focus()});
-scrim.addEventListener('click',closeNote);
-let seen=false;try{seen=!!localStorage.getItem(SEEN)}catch(e){}
-if(!seen)openNote(false);
+scrim.addEventListener('click',()=>cardBtn?closeCard():closeNote());
+/* let the page paint once so the note visibly drops in; the timer covers browsers that hold back frames in background tabs */
+let dropped=false;const dropIn=()=>{if(dropped)return;dropped=true;void notes.offsetWidth;notes.classList.remove('pre');openNote(false)};
+requestAnimationFrame(()=>requestAnimationFrame(dropIn));setTimeout(dropIn,400);
 $('reset').addEventListener('click',reset);
 $('solve').addEventListener('click',solve);
 $('see').addEventListener('click',()=>{fresh=[];showEnd()});
@@ -416,8 +525,10 @@ function setView(list){grid.classList.toggle('list',list);$('vgrid').setAttribut
 $('vgrid').addEventListener('click',()=>setView(false));
 $('vlist').addEventListener('click',()=>setView(true));
 $('restart').addEventListener('click',()=>{collected=new Set();saveCollected();viewed=new Set();saveViewed();backToGame(true)});
-const ro=new ResizeObserver(()=>{if(!held)render()});
-addEventListener('resize',()=>{if(!held)render()});
+/* only redraw when the size really changed: iOS fires stray resizes, and a redraw would cut an animation short */
+let size='';const fit=()=>{const now=board.clientWidth+'x'+innerHeight;if(!held&&now!==size){size=now;render()}};
+const ro=new ResizeObserver(fit);
+addEventListener('resize',fit);
 document.fonts?.ready.then(()=>{if(!held)render()});
 
 const hotApi=window.claude?.hot;
@@ -428,12 +539,10 @@ function start(d){
   const okRound=Array.isArray(d.round)&&d.round.length===N&&d.round.every(id=>byId[id]);
   const okStacks=Array.isArray(d.stacks)&&d.stacks.length===3&&d.stacks.flat().sort().join()==='0,1,2,3';
   if(okRound&&okStacks&&!d.won){round=d.round;stacks=d.stacks.map(a=>[...a]);moves=d.moves|0}else deal();
-  ro.observe(board);render();
+  ro.observe(board);render();size=board.clientWidth+'x'+innerHeight;dealIn();
 }
 hotApi?.ready?hotApi.ready(start):start(hotApi?.data??{});
-}
-
-
+})();
 </script>
 </body>
 </html>
